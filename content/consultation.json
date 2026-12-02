@@ -1,0 +1,56 @@
+{
+  "intro": "Offer, positioning কিংবা client acquisition নিয়ে একটি নির্দিষ্ট সমস্যা আছে? আপনার situation বুঝে পরের কাজটা পরিষ্কার করতে সাহায্য করব.",
+  "credit": "Active Members হলে consultation fee-তে ৳৪৯৯ credit পাবেন. Application-এ Members-এর mail দিন. Review-এ membership যাচাই করে final fee জানানো হবে.",
+  "plans": [
+    {
+      "name": "1:1 Growth Clarity Session",
+      "price": "৳৫,০০০",
+      "description": "একটি primary situation নিয়ে focused discussion, honest assessment এবং experience-based next-step direction.",
+      "includes": [
+        "Situation ও মূল bottleneck diagnosis",
+        "কী আগে করবেন, সেই priority",
+        "Practical options, tools বা approach recommendation",
+        "Freelancing, online growth, positioning বা outreach",
+        "কোনো implementation বা ongoing support নয়"
+      ]
+    },
+    {
+      "name": "Strategic Consultation",
+      "price": "৳২০,০০০+",
+      "description": "Business-এর larger growth problem, workflow, AI use-case বা system নিয়ে deep diagnosis, planning এবং agreed scope অনুযায়ী implementation.",
+      "includes": [
+        "Deeper business ও workflow diagnosis",
+        "Custom strategy ও implementation scope",
+        "Agreed system setup, test ও handover",
+        "Larger বা multi-step business problem",
+        "Review-এর পরে exact proposal"
+      ]
+    }
+  ],
+  "process": [
+    {
+      "title": "Understand",
+      "body": "আপনার situation, goal ও constraint পরিষ্কার করি."
+    },
+    {
+      "title": "Diagnose",
+      "body": "মূল bottleneck ও realistic options চিহ্নিত করি."
+    },
+    {
+      "title": "Direct",
+      "body": "কী আগে করবেন এবং কী এখন করবেন না, সেটা ঠিক করি."
+    }
+  ],
+  "fit": [
+    "একটি concrete problem বা decision নিয়ে আটকে আছেন",
+    "নিজের situation অনুযায়ী experienced second opinion চান",
+    "Freelancing, expert growth, online presence বা outreach নিয়ে direction চান",
+    "Advice নিয়ে নিজে execute করতে প্রস্তুত"
+  ],
+  "limits": [
+    "Tool, funnel, campaign বা automation setup",
+    "Strategy deck, written roadmap বা audit report",
+    "Call-এর বাইরে ongoing support",
+    "Client, income বা নির্দিষ্ট result guarantee"
+  ]
+}

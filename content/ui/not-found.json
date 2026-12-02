@@ -1,0 +1,12 @@
+{
+  "bn": {
+    "pageNotFound": "পেজটি খুঁজে পাওয়া যায়নি।",
+    "exploreTheLearningOptionsFromThe": "নিচের লিংক থেকে শেখার পথগুলো দেখতে পারবেন।",
+    "returnHome": "Home-এ ফিরে যান"
+  },
+  "en": {
+    "pageNotFound": "Page not found.",
+    "exploreTheLearningOptionsFromThe": "Explore the learning options from the home page.",
+    "returnHome": "Return home"
+  }
+}

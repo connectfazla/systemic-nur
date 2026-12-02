@@ -1,0 +1,37 @@
+[
+  {
+    "label": "Offer",
+    "title": "Skill থেকে পরিষ্কার offer",
+    "body": "আপনার কাজ buyer-এর কোন problem solve করে, সেটা আগে পরিষ্কার করুন.",
+    "input": "“আমি website design করি. SaaS landing page-এর কাজ করেছি.”",
+    "output": "SaaS founder-এর জন্য signup flow পরিষ্কার করার landing-page offer."
+  },
+  {
+    "label": "Right buyer",
+    "title": "সবার কাছে নয়, ঠিক মানুষের কাছে",
+    "body": "Offer-এর সঙ্গে মিলিয়ে ICP, lead filters আর research checklist তৈরি করুন.",
+    "input": "“কোন ধরনের company-কে reach করব?”",
+    "output": "B2B SaaS founder → নতুন product launch → landing page-এ স্পষ্ট gap."
+  },
+  {
+    "label": "Message",
+    "title": "Generic pitch বদলে relevant কথা",
+    "body": "Research-এর তথ্য দিয়ে opening, offer আর ছোট next step সাজান.",
+    "input": "“Hi, I design websites. Do you need a designer?”",
+    "output": "“নতুন product দেখলাম. Signup path-এর ২টা friction point নিয়ে ছোট teardown পাঠাতে পারি?”"
+  },
+  {
+    "label": "Follow-up",
+    "title": "একটি mail-এই থেমে যাবেন না",
+    "body": "একই pitch repeat না করে useful follow-up আর clear next step তৈরি করুন.",
+    "input": "“Reply আসেনি. এখন কী লিখব?”",
+    "output": "“Signup flow নিয়ে ছোট checklist তৈরি করেছি. আপনার team-এর কাজে লাগলে পাঠাই?”"
+  },
+  {
+    "label": "Conversation",
+    "title": "Reply এলে কথাটা এগিয়ে নিন",
+    "body": "Interest, objection আর timing বুঝে পরের উত্তর ও discovery call প্রস্তুত করুন.",
+    "input": "Prospect: “Interesting. কিছু details পাঠান.”",
+    "output": "Relevant example দিন → problem বুঝুন → fit থাকলে ছোট call-এর প্রস্তাব দিন."
+  }
+]

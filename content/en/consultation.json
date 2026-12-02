@@ -1,0 +1,56 @@
+{
+  "intro": "Have a specific question about your offer, positioning, or client acquisition? I’ll help you understand the problem and choose what to do next.",
+  "credit": "Active members receive a BDT 499 consultation credit. Use your membership email when applying. Your final fee is confirmed after membership verification.",
+  "plans": [
+    {
+      "name": "1:1 Growth Clarity Session",
+      "price": "BDT 5,000",
+      "description": "A focused discussion of one situation, an honest assessment, and practical direction on your next step.",
+      "includes": [
+        "Identify the situation and main bottleneck",
+        "Decide what to work on first",
+        "Discuss practical options, tools, or approaches",
+        "Cover freelancing, online growth, positioning, or outreach",
+        "Implementation and ongoing support are outside this session"
+      ]
+    },
+    {
+      "name": "Strategic Consultation",
+      "price": "From BDT 20,000",
+      "description": "In-depth diagnosis and planning for a larger growth problem, workflow, AI use case, or system. Implementation follows the agreed scope.",
+      "includes": [
+        "Deeper business and workflow diagnosis",
+        "Custom strategy and implementation scope",
+        "Agreed setup, testing, and handover",
+        "Support for larger or multi-step business problems",
+        "A specific proposal after review"
+      ]
+    }
+  ],
+  "process": [
+    {
+      "title": "Understand",
+      "body": "Clarify your situation, goal, and constraints."
+    },
+    {
+      "title": "Diagnose",
+      "body": "Identify the main bottleneck and realistic options."
+    },
+    {
+      "title": "Direct",
+      "body": "Decide what to do first and what can wait."
+    }
+  ],
+  "fit": [
+    "Are stuck on a specific problem or decision",
+    "Want an experienced second opinion on your situation",
+    "Need direction on freelancing, growth, online presence, or outreach",
+    "Are ready to act on the advice yourself"
+  ],
+  "limits": [
+    "Setting up tools, funnels, campaigns, or automation",
+    "A strategy deck, written roadmap, or audit report",
+    "Ongoing support outside the call",
+    "Guaranteed clients, income, or results"
+  ]
+}

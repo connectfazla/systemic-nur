@@ -1,0 +1,37 @@
+[
+  {
+    "label": "Offer",
+    "title": "Turn a skill into a clear offer",
+    "body": "Identify the buyer’s problem that your work solves.",
+    "input": "“I design websites. I’ve worked on SaaS landing pages.”",
+    "output": "An offer for SaaS founders to improve the signup flow on their landing page."
+  },
+  {
+    "label": "Right buyer",
+    "title": "Find the right buyers",
+    "body": "Match your ideal customer profile, lead filters, and research checklist to your offer.",
+    "input": "“Which companies should I reach out to?”",
+    "output": "B2B SaaS founders launching a product with a clear gap on the landing page."
+  },
+  {
+    "label": "Message",
+    "title": "Replace a generic pitch with a relevant opening",
+    "body": "Use your research to write an opening, an offer, and a small next step.",
+    "input": "“Hi, I design websites. Do you need a designer?”",
+    "output": "“I saw your new product. May I send a short teardown of two points of friction in your signup flow?”"
+  },
+  {
+    "label": "Follow-up",
+    "title": "Go beyond the first email",
+    "body": "Give each follow-up a useful angle and a clear next step.",
+    "input": "“I haven’t heard back. What should I say next?”",
+    "output": "“I put together a short signup checklist. Would it be useful to your team?”"
+  },
+  {
+    "label": "Conversation",
+    "title": "Move the conversation forward",
+    "body": "Read the interest, objections, and timing in a reply before suggesting the next step.",
+    "input": "Prospect: “Interesting. Send me a few details.”",
+    "output": "Share a relevant example, understand the problem, then suggest a short call if there’s a fit."
+  }
+]

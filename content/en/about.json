@@ -1,0 +1,60 @@
+{
+  "intro": "At Evaluake, I design cold email and LinkedIn outreach systems for B2B businesses. Systemic Nur is where I share that experience in Bangla.",
+  "story": [
+    "Freelancing taught me that doing a task and understanding the client’s whole problem are two different skills.",
+    "I learned to look beyond a logo, a landing page, or a lead list and ask what the client wanted to accomplish. The offer, the audience, and the reason to start a conversation became central to my work.",
+    "At Evaluake, I now work on B2B client acquisition. I set strategy, design systems, and learn from campaigns. The team carries out the work.",
+    "At Systemic Nur, I share those lessons with freelancers who have a skill and want a clearer offer and a way to reach direct clients."
+  ],
+  "evaluake": "We help SaaS businesses, agencies, consultants, and service firms start relevant conversations with potential buyers through cold email, LinkedIn, and follow-up.",
+  "systemic": "Freelancers and service founders use the masterclasses, AI Playbook, and consultations to make decisions about their offer, targeting, and outreach.",
+  "decisions": [
+    {
+      "title": "Offer and buyer",
+      "body": "Start with the problem people will pay to solve and the people who need it solved now."
+    },
+    {
+      "title": "Research and outreach",
+      "body": "Find the right companies and decision-makers, then use their context to give them a reason to talk. Cold email and LinkedIn are the channels."
+    },
+    {
+      "title": "Replies and follow-up",
+      "body": "Read the interest, objections, and timing in each reply before deciding what to say next."
+    },
+    {
+      "title": "Review and systems",
+      "body": "Use campaign responses to adjust targeting and messaging. Turn repeated work into a workflow the team can follow."
+    }
+  ],
+  "metrics": [
+    ["Emails sent", "2,631"],
+    ["Positive conversation", "11"],
+    ["Meetings held", "2"],
+    ["Deals closed", "1"]
+  ],
+  "case": [
+    "Follow-up moved 6 of 11 conversations forward",
+    "Five replies showed strong interest from the start. Six more became positive conversations after follow-up.",
+    "That experience shapes what I teach. Listening to the reply and responding thoughtfully matters as much as the first message.",
+    "The send count comes from the campaign snapshot. Conversations, meetings, and deals come from my follow-up records. The client is anonymous. These figures describe this campaign period only."
+  ],
+  "method": [
+    "The AI Playbook demo shows the workflow I built. Watch it to get a sense of how I explain the work before booking a consultation.",
+    "I use AI in research and execution. People still choose the buyers, shape the offer, and decide how to respond."
+  ],
+  "fit": [
+    {
+      "title": "You have a skill but an unclear offer",
+      "body": "We can work out whose problem you solve and how to present your service."
+    },
+    {
+      "title": "You have a SaaS product or service and need buyers",
+      "body": "Explore which businesses to target first, where to find them, and how to start outreach."
+    },
+    {
+      "title": "You’re doing outreach but progress has stalled",
+      "body": "Review targeting, messages, and replies to identify what to test next."
+    }
+  ],
+  "closing": "A consultation helps identify your next step. The scope determines the guidance you receive. Implementation and ongoing campaign management are separate services."
+}

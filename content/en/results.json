@@ -1,0 +1,115 @@
+{
+  "intro": "These published dashboards and reply screenshots are historical snapshots. They describe past campaigns and do not predict future results.",
+  "metrics": [
+    ["105+", "Active & Completed Campaigns"],
+    ["39,838", "Emails sent · archived 1-month view"],
+    ["20.2%", "Positive Reply Rate"],
+    ["0.5%", "Bounce Rate"]
+  ],
+  "email": "The Plusvibe chart covers 10 March–9 April 2026. Of 89 replies, 18 were positive, or 20.2%. The denominator is replies, not emails sent.",
+  "emailImages": [
+    {
+      "title": "Archived 1-month view · March–April 2026",
+      "src": "/media/email-stats-30days-C0_Z1HXw.webp",
+      "details": ["39,838 Emails", "20.2% Positive Reply", "0.5% Bounce"],
+      "width": 1173,
+      "height": 912
+    },
+    {
+      "title": "Archived 3-month segment view",
+      "src": "/media/email-stats-3months-BPxf8FfI.webp",
+      "details": ["51.6% Positive Reply", "11,595 Emails", "6,867 Leads"],
+      "width": 1184,
+      "height": 912
+    },
+    {
+      "title": "105 Campaigns - Active, Paused & Completed",
+      "src": "/media/campaign-list-B8PB3fji.webp",
+      "details": [
+        "Fintech",
+        "SaaS",
+        "EdTech",
+        "Consulting",
+        "B2B Events",
+        "Cybersecurity"
+      ],
+      "width": 1280,
+      "height": 478
+    }
+  ],
+  "emailNote": "Screenshots from Plusvibe dashboard. Historical snapshots, not a live feed. Client names visible in campaign titles are blurred where confidential.",
+  "linkedin": "Jan–Apr 2026. Automated connection + InMail + message sequence.",
+  "linkedinImage": {
+    "title": "Evaluake LinkedIn - Jan 1 to Apr 2, 2026",
+    "src": "/media/linkedin-aimfox-BnzQHi-M.webp",
+    "details": [
+      "855 Profile Views",
+      "508 Invites Sent",
+      "51 Accepted",
+      "66 Replies",
+      "347 InMails"
+    ],
+    "width": 1224,
+    "height": 690
+  },
+  "linkedinNote": "With email, prospects reply directly. On LinkedIn, they can explore my profile and content first. That context helps build trust before they respond.",
+  "replies": [
+    {
+      "title": "Atlantic Canada - AI Consultant",
+      "src": "/media/reply-tashell-D7anun-W.webp",
+      "details": ["Sounds interesting"],
+      "width": 1264,
+      "height": 848
+    },
+    {
+      "title": "B2B Strategy Consultant",
+      "src": "/media/reply-carl-B3UrNzDP.webp",
+      "details": ["I'd like to learn more"],
+      "width": 1264,
+      "height": 848
+    },
+    {
+      "title": "DBA, MBA - B2B Consultant & Veteran",
+      "src": "/media/reply-mark-D4ytJssQ.webp",
+      "details": ["Tell me more"],
+      "width": 1264,
+      "height": 848
+    },
+    {
+      "title": "Executive Coach",
+      "src": "/media/reply-thomas-B3_qxfAc.webp",
+      "details": ["I'd like to learn more"],
+      "width": 1264,
+      "height": 848
+    },
+    {
+      "title": "Startup Consultant",
+      "src": "/media/reply-hugo-DiPEp8UN.webp",
+      "details": ["What did you have in mind?"],
+      "width": 1264,
+      "height": 848
+    },
+    {
+      "title": "Executive Coach - PCC, CPCC",
+      "src": "/media/reply-darren-DCE69IdP.webp",
+      "details": ["Pricing Discussion"],
+      "width": 1264,
+      "height": 848
+    },
+    {
+      "title": "International Bestselling Author - Leadership Expert",
+      "src": "/media/reply-jeff-CKtn64cg.webp",
+      "details": ["Counter-offer received - deal negotiated"],
+      "width": 1264,
+      "height": 848
+    },
+    {
+      "title": "FinTech - Growth Lead",
+      "src": "/media/reply-logan-BupvIByb.webp",
+      "details": ["Requested more info"],
+      "width": 1264,
+      "height": 848
+    }
+  ],
+  "repliesNote": "All conversations are real. Some identifying details may be visible - all individuals are public professionals on LinkedIn. No private information has been altered or fabricated."
+}
