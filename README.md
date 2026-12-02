@@ -1,10 +1,10 @@
 # Systemic Nur
 
-A Bangla-first Next.js redesign of the public Systemic Nur website. The homepage, program pages, evidence archive and news article render as server-generated HTML. The Bengali and Latin fonts and campaign images are served locally.
+A Bangla-first Systemic Nur website and membership portal. The React app and Node.js API routes use strict TypeScript on Next.js. Base UI provides buttons and text inputs. The homepage, program pages, evidence archive and news article render as server-generated HTML.
 
 ## Run locally
 
-Use Node.js 22 or later. Run `npm ci` and `npm run dev`. For the production build, run `npm run build` and `npm start`.
+Use Node.js 22 or later. Run `npm ci` and `npm run dev`. Run `npm run typecheck` for a standalone type check. For the production build, run `npm run build` and `npm start`.
 
 ## Languages
 
@@ -26,6 +26,8 @@ The source content includes the V4 purchase terms, the dated V3 announcement, se
 ## Design references
 
 Systemic Nur’s live color tokens supply the navy (#0D0D3A), primary orange (#FF6B35), display orange (#D9480F) and page background (#F2F2F7). Smaller orange text uses a darker shade for contrast. Noto Serif Bengali and Instrument Serif carry the headlines. Noto Sans Bengali and DM Sans carry body copy and controls.
+
+The header, footer and Playbook cover use the live site’s Systemic Nur wordmark in Hind Siliguri. The original browser icons are served locally from `public`.
 
 The Mobbin review informed the use of an identifiable instructor portrait and a product demonstration alongside curriculum details. [Skillshare](https://mobbin.com/sites/sections/62f33746-d341-495d-baeb-f5f57bb4a439) · [Sana](https://mobbin.com/sites/sections/ddf89bd0-229e-4f64-8405-84186e405591)
 

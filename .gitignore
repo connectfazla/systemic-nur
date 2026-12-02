@@ -5,3 +5,5 @@ out/
 .env
 .env.production
 .env.development
+*.tsbuildinfo
+next-env.d.ts

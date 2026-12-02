@@ -1,4 +1,11 @@
 @font-face {
+  font-family: "Hind Siliguri";
+  src: url("@fontsource/hind-siliguri/files/hind-siliguri-latin-700-normal.woff2")
+    format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
   font-family: DM;
   src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2")
     format("woff2");
@@ -167,7 +174,6 @@ img {
 }
 .header-row,
 .header-row #site-nav,
-.brand,
 .actions,
 .action,
 .text-link,
@@ -202,22 +208,13 @@ footer a {
   text-decoration: none;
 }
 .brand {
-  gap: 9px;
   white-space: nowrap;
   font:
-    700 1.65rem/1 DM,
+    700 1.25rem/1.2 "Hind Siliguri",
     sans-serif;
-  letter-spacing: -0.065em;
 }
-.brand-light {
-  color: var(--link-hover);
-  font-weight: 450;
-  margin-left: 0.11em;
-}
-.brand svg {
-  width: 37px;
-  height: 37px;
-  color: var(--navy);
+.brand-accent {
+  color: #c2410c;
 }
 .header-row #site-nav {
   gap: clamp(18px, 2.4vw, 37px);
@@ -666,9 +663,6 @@ footer {
   gap: 28px;
   padding-bottom: 44px;
 }
-.footer-grid .brand svg {
-  color: var(--orange);
-}
 footer p,
 footer .footer-foot {
   color: var(--inverted);
@@ -764,16 +758,16 @@ footer .footer-foot {
   transform: rotate(-7deg);
   box-shadow: 6px 12px 18px #0d0d3a2b;
 }
-.book-cover > span,
+.book-cover > .brand {
+  color: var(--inverted);
+  font-size: 0.875rem;
+}
 .book-cover small {
   display: flex;
   justify-content: space-between;
   align-items: center;
   color: var(--inverted);
   font-size: 0.72rem;
-}
-.book-cover svg {
-  width: 21px;
 }
 .book-cover strong {
   font:
@@ -1178,11 +1172,7 @@ details summary {
     width: calc(100% - 40px);
   }
   .brand {
-    font-size: 1.45rem;
-  }
-  .brand svg {
-    width: 30px;
-    height: 30px;
+    font-size: 1.125rem;
   }
   .header-row {
     min-height: 58px;
@@ -1385,7 +1375,8 @@ details summary {
   }
 }
 
-footer .brand-light {
+footer .brand-accent,
+.book-cover .brand-accent {
   color: var(--orange);
 }
 :where(footer, .live-strip, .evidence-wrap) :focus-visible {
@@ -1455,12 +1446,7 @@ html[lang="en"] .home-copy h1 em {
     gap: 4px;
   }
   .header-row .brand {
-    font-size: 1.25rem;
-    gap: 6px;
-  }
-  .header-row .brand svg {
-    width: 25px;
-    height: 25px;
+    font-size: 1rem;
   }
   .menu-toggle {
     justify-content: center;
