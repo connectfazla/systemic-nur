@@ -50,16 +50,18 @@ export default function Home({ locale = "bn" }: Localized) {
           <div className="home-copy">
             <h1>
               {locale === "en" ? (
-                "You have the skills."
+                <>
+                  You have the skills.
+                  <br />
+                  Now let’s build a system for <em>finding clients.</em>
+                </>
               ) : (
                 <>
-                  আপনার <span className="display-en">skill</span> আছে।
+                  আপনার দক্ষতা আছে।
+                  <br />
+                  চলুন, এবার <em>গ্রাহক খোঁজার নিজস্ব পদ্ধতি</em> গড়ে তুলি।
                 </>
               )}
-              <br />
-              {copy.nowBuildYour}
-              <br />
-              <em lang="en">client system.</em>
             </h1>
             <p>{copy.findClientsBeyondTheMarketplacesStart}</p>
             <div className="actions">

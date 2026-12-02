@@ -4,8 +4,13 @@ import type { AssetKind, PortalAction } from "../../lib/portal-types";
 
 export type PortalControls = {
   demo: boolean;
+  reload: () => Promise<void>;
   run: (action: PortalAction) => Promise<void>;
-  openAsset: (kind: AssetKind, id?: string) => Promise<void>;
+  openAsset: (
+    kind: AssetKind,
+    id?: string,
+    recordingIndex?: number,
+  ) => Promise<void>;
   upload: (kind: AssetKind, file: File, session?: string) => Promise<void>;
 };
 import { createContext, useContext } from "react";

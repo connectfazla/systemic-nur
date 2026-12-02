@@ -25,11 +25,17 @@ The source content includes the V4 purchase terms, the dated V3 announcement, se
 
 ## Design references
 
-Systemic Nur’s live color tokens supply the navy (#0D0D3A), primary orange (#FF6B35), display orange (#D9480F) and page background (#F2F2F7). Smaller orange text uses a darker shade for contrast. Noto Serif Bengali and Instrument Serif carry the headlines. Noto Sans Bengali and DM Sans carry body copy and controls.
+Systemic Nur’s live color tokens supply the navy (#0D0D3A), primary orange (#FF6B35), display orange (#D9480F) and page background (#F2F2F7). Smaller orange text uses a darker shade for contrast. Noto Serif Bengali and Source Serif 4 carry the headlines. Noto Sans Bengali and DM Sans carry body copy and controls.
 
 The header, footer and Playbook cover use the live site’s Systemic Nur wordmark in Hind Siliguri. The original browser icons are served locally from `public`.
 
 The Mobbin review informed the use of an identifiable instructor portrait and a product demonstration alongside curriculum details. [Skillshare](https://mobbin.com/sites/sections/62f33746-d341-495d-baeb-f5f57bb4a439) · [Sana](https://mobbin.com/sites/sections/ddf89bd0-229e-4f64-8405-84186e405591)
+
+## Admin dashboard and Playbook editions
+
+The standalone coach panel at `/members/admin` includes a searchable member directory, session scheduling, Playbook editions and orders. Add the Google Meet URL and one unlisted YouTube replay URL per line to a session. Active members see the next meeting on their dashboard and can open published replays after a session starts.
+
+Upload a UTF-8 Markdown file under **Playbook**. The release date determines the latest edition. Publish a new edition to retain the archive, or select an existing edition to revise its label, date or file. One verified Playbook purchase unlocks every edition, including after membership expiry.
 
 ## Membership portal
 
@@ -50,7 +56,7 @@ Checkout sends the success, failure, cancellation and IPN callback URLs to the g
 
 ### Local verification
 
-The demo at `/members/preview` runs without credentials. For the payment database regression check, run `psql "$LOCAL_DATABASE_URL" -X -f tests/portal-payments.sql` against a local Supabase database with the migrations applied. It rolls back its test buyer, orders, and grants.
+The demo at `/members/preview` runs without credentials. For the payment database regression check, run `psql "$LOCAL_DATABASE_URL" -X -f tests/portal-payments.sql` against a local Supabase database with the migrations applied. Run `tests/portal-library.sql` the same way for the edition archive, directory permissions, and session replay checks. Both scripts roll back their test records.
 
 Integration checks used local Supabase Auth, PostgREST and PostgreSQL with simulated gateway and storage-signing responses. They covered account creation, simultaneous checkouts, incorrect amounts, risk review, callback replay, order reconciliation, membership renewal, the question cutoff, and Playbook access after membership expiry. The local Auth instance automatically confirmed test email addresses. Merchant processing, email delivery and private file delivery need connected-service verification.
 
@@ -58,4 +64,4 @@ Integration checks used local Supabase Auth, PostgREST and PostgreSQL with simul
 
 The original public-site audit covered 16 routes per language. Chromium checks covered all 32 URLs at 320, 390, 1000, and 1440 pixels. At 390 and 1440 pixels, axe reported zero violations under the tested WCAG A and AA rules. Checks also covered internal links and fragments, image loading, English text coverage, language switching with a query and fragment, consultation tier selection, mobile menu dismissal, and form validation.
 
-The Impeccable audit led to larger portrait captions, better mobile wordmark contrast, more compact headings, and adjustments to the workbook cover. Its remaining rendered style flag concerned the italic Latin phrase in the homepage headline, which is an intentional typographic emphasis. Testing used emulated Chromium viewports.
+The Impeccable audit led to larger portrait captions, better mobile wordmark contrast, more compact headings, and adjustments to the workbook cover. Testing used emulated Chromium viewports.

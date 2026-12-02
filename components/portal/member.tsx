@@ -2,7 +2,7 @@
 import { Button } from "@base-ui/react/button";
 import type { MemberViewProps, PortalSession } from "../../lib/portal-types";
 import type { Locale } from "../../lib/language";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -22,6 +22,7 @@ import {
 } from "../../lib/portal-preview";
 import workflowBn from "../../content/workflow.json";
 import workflowEn from "../../content/en/workflow.json";
+const PlaybookReader = lazy(() => import("./playbook-reader"));
 
 function PortalLink({
   locale,
@@ -49,6 +50,7 @@ export function HomeView({ locale, t, state, now }: MemberViewProps) {
   );
   const live = session && now >= session.start,
     open = session && now < session.start - CUTOFF;
+  const meeting = active ? safeUrl(session?.meeting) : "";
   return (
     <>
       <h1>{t("মেম্বার হোম", "Member home")}</h1>
@@ -80,15 +82,17 @@ export function HomeView({ locale, t, state, now }: MemberViewProps) {
               <PortalLink primary locale={locale} to="/members/account">
                 {t("মেয়াদ ও রিনিউয়াল", "Review membership")}
               </PortalLink>
-            ) : live && safeUrl(session.meeting) ? (
+            ) : meeting ? (
               <a
                 className="action"
-                href={safeUrl(session.meeting)}
+                href={meeting}
                 target="_blank"
                 rel="noreferrer"
               >
                 <Video size={17} />
-                {t("লাইভে যোগ দিন", "Join the live session")}
+                {meeting.startsWith("https://meet.google.com/")
+                  ? t("Google Meet খুলুন", "Open Google Meet")
+                  : t("মিটিং খুলুন", "Open meeting")}
               </a>
             ) : session ? (
               <PortalLink primary locale={locale} to="/members/question">
@@ -99,6 +103,13 @@ export function HomeView({ locale, t, state, now }: MemberViewProps) {
                   : t("প্রশ্নের অবস্থা দেখুন", "View question status")}
               </PortalLink>
             ) : null}
+            {meeting && !live && open && (
+              <PortalLink locale={locale} to="/members/question">
+                {question
+                  ? t("প্রশ্ন সম্পাদনা করুন", "Edit my question")
+                  : t("প্রশ্ন জমা দিন", "Submit a question")}
+              </PortalLink>
+            )}
           </div>
           {active && live && !session.meeting && (
             <small>
@@ -141,16 +152,21 @@ export function HomeView({ locale, t, state, now }: MemberViewProps) {
           <p>
             {a.ownsBook
               ? t(
-                  "আপনার লাইব্রেরিতে AI Playbook V4 আছে।",
-                  "AI Playbook V4 is in your library.",
+                  "আপনি পুরোনো ও নতুন সব সংস্করণ পড়তে পারবেন।",
+                  "Every edition is yours to read, including future updates.",
                 )
               : t(
                   "কেনা Playbook এখানে পাবেন।",
                   "Your purchased Playbook appears in your library.",
                 )}
           </p>
-          <PortalLink locale={locale} to="/members/library">
-            {t("লাইব্রেরি খুলুন", "Open library")}
+          <PortalLink
+            locale={locale}
+            to={a.ownsBook ? "/members/library/playbook" : "/members/library"}
+          >
+            {a.ownsBook
+              ? t("Playbook পড়ুন", "Read Playbook")
+              : t("লাইব্রেরি খুলুন", "Open library")}
           </PortalLink>
         </section>
       </div>
@@ -286,7 +302,7 @@ export function Recordings({ locale, t, state, now }: MemberViewProps) {
   const active = state.accounts[state.profile].expires > now;
   const { openAsset } = usePortal();
   const recordings = state.sessions
-    .filter((s) => s.start <= now && s.recording)
+    .filter((s) => s.start <= now && (s.recording || s.recordingCount))
     .sort((a, b) => b.start - a.start);
   return (
     <>
@@ -325,13 +341,34 @@ export function Recordings({ locale, t, state, now }: MemberViewProps) {
                     )}
                 </h2>
               </div>
-              <Button
-                className="portal-link"
-                onClick={() => openAsset("recording", s.id)}
-              >
-                {t("দেখুন", "Watch")}
-                <ArrowRight size={16} />
-              </Button>
+              <div className="replay-actions">
+                {Array.from({ length: s.recordingCount ?? 0 }, (_, index) => (
+                  <Button
+                    className="portal-link"
+                    key={index}
+                    onClick={() => openAsset("recording", s.id, index)}
+                  >
+                    {s.recordingCount === 1
+                      ? t("YouTube-এ দেখুন", "Watch on YouTube")
+                      : t(
+                          `ভিডিও ${index + 1} দেখুন`,
+                          `Watch video ${index + 1}`,
+                        )}
+                    <ArrowRight size={16} />
+                  </Button>
+                ))}
+                {s.recording && (
+                  <Button
+                    className="portal-link"
+                    onClick={() => openAsset("recording", s.id)}
+                  >
+                    {s.recordingCount
+                      ? t("সংরক্ষিত ভিডিও", "Archived video")
+                      : t("দেখুন", "Watch")}
+                    <ArrowRight size={16} />
+                  </Button>
+                )}
+              </div>
             </article>
           ))}
           {!recordings.length && (
@@ -358,65 +395,47 @@ export function Library({
     steps = locale === "en" ? workflowEn : workflowBn;
   return (
     <>
-      <h1>{reader ? "AI Playbook V4" : t("আমার লাইব্রেরি", "My library")}</h1>
+      <h1>{reader ? "AI Playbook" : t("আমার লাইব্রেরি", "My library")}</h1>
       <p className="portal-intro">
         {t(
-          "Playbook একবার কিনলে সদস্যপদের মেয়াদ শেষ হলেও আপনার লাইব্রেরিতে থাকবে।",
-          "Your purchased Playbook stays in your library, even after your membership expires.",
+          "Playbook একবার কিনলেই নতুন ও পুরোনো সব সংস্করণ পাবেন, সদস্যপদের মেয়াদ শেষ হলেও।",
+          "Buy the Playbook once and keep access to every edition, even after your membership expires.",
         )}
       </p>
-      <section className="library-product">
-        <div className="mini-cover" aria-hidden="true">
-          <BookOpen />
-          <span>
-            AI
-            <br />
-            <i>Playbook</i>
-          </span>
-          <b>V4</b>
-        </div>
-        <div>
-          <small>
-            {owned
-              ? t("কেনা হয়েছে", "Purchased")
-              : t("আলাদা পণ্য", "Separate purchase")}
-          </small>
-          <h2>AI Playbook V4</h2>
-          <p>
-            {t(
-              "Offer থেকে follow-up পর্যন্ত campaign workbook ও guided video।",
-              "The campaign workbook and guided video, from shaping an offer to following up.",
-            )}
-          </p>
-          {owned ? (
-            reader ? (
-              <div className="actions">
-                {(state.materials || []).map((kind) => (
-                  <Button
-                    className="action"
-                    key={kind}
-                    onClick={() => openAsset(kind)}
-                  >
-                    {kind === "workbook"
-                      ? t("ওয়ার্কবুক খুলুন", "Open workbook")
-                      : t("গাইডেড ভিডিও দেখুন", "Watch guided video")}
-                  </Button>
-                ))}
-                {!state.materials?.length && (
-                  <p>
-                    {demo
-                      ? t(
-                          "ডেমোতে নিচের নমুনা দেখুন।",
-                          "Explore the sample below in this demo.",
-                        )
-                      : t(
-                          "আপনার অ্যাক্সেস সক্রিয়। ফাইল প্রকাশের অপেক্ষায়।",
-                          "Your access is active. Files are awaiting publication.",
-                        )}
-                  </p>
-                )}
-              </div>
-            ) : (
+      {reader && owned && !demo && (
+        <Suspense
+          fallback={
+            <p role="status">{t("সংস্করণ লোড হচ্ছে…", "Loading editions…")}</p>
+          }
+        >
+          <PlaybookReader {...{ locale, t }} />
+        </Suspense>
+      )}
+      {(!reader || !owned) && (
+        <section className="library-product">
+          <div className="mini-cover" aria-hidden="true">
+            <BookOpen />
+            <span>
+              AI
+              <br />
+              <i>Playbook</i>
+            </span>
+            <b>V4</b>
+          </div>
+          <div>
+            <small>
+              {owned
+                ? t("কেনা হয়েছে", "Purchased")
+                : t("আলাদা পণ্য", "Separate purchase")}
+            </small>
+            <h2>AI Playbook V4</h2>
+            <p>
+              {t(
+                "Offer থেকে follow-up পর্যন্ত campaign workbook ও guided video।",
+                "The campaign workbook and guided video, from shaping an offer to following up.",
+              )}
+            </p>
+            {owned ? (
               <PortalLink
                 primary
                 locale={locale}
@@ -424,21 +443,39 @@ export function Library({
               >
                 {t("Playbook খুলুন", "Open Playbook")}
               </PortalLink>
-            )
-          ) : (
-            <PortalLink primary locale={locale} to="/playbook">
-              {t("Playbook দেখুন", "Explore the Playbook")}
-            </PortalLink>
-          )}
-        </div>
-      </section>
-      {reader && owned && (
+            ) : (
+              <PortalLink primary locale={locale} to="/playbook">
+                {t("Playbook দেখুন", "Explore the Playbook")}
+              </PortalLink>
+            )}
+          </div>
+        </section>
+      )}
+      {reader && owned && !!state.materials?.length && (
+        <section className="portal-paper">
+          <h2>{t("অতিরিক্ত উপকরণ", "Additional materials")}</h2>
+          <div className="actions">
+            {state.materials.map((kind) => (
+              <Button
+                className="portal-link"
+                key={kind}
+                onClick={() => openAsset(kind)}
+              >
+                {kind === "workbook"
+                  ? t("ওয়ার্কবুক খুলুন", "Open workbook")
+                  : t("গাইডেড ভিডিও দেখুন", "Watch guided video")}
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
+      {reader && owned && demo && (
         <section className="portal-paper">
           <h2>{t("ওয়ার্কবুকের নমুনা", "Workbook sample")}</h2>
           <p>
             {t(
-              "একটি উদাহরণে পাঁচ ধাপের কাজ দেখুন। প্রকাশিত ফাইল উপরে পাবেন।",
-              "Explore five steps in a sample campaign. Published buyer materials appear above.",
+              "একটি উদাহরণে পাঁচ ধাপের কাজ দেখুন।",
+              "Explore five steps in a sample campaign.",
             )}
           </p>
           {steps.map((step) => (

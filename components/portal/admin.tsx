@@ -1,4 +1,22 @@
 "use client";
+import {
+  ArrowUpRight,
+  BookOpen,
+  CalendarDays,
+  ChevronRight,
+  Languages,
+  LogOut,
+  ReceiptText,
+  UsersRound,
+} from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import Link from "../locale-link";
+import { Brand } from "../brand";
+import { PortalNavLink, sections } from "./context";
+import { authClient } from "../../lib/browser-portal";
+import "./admin.css";
+import { Directory } from "./directory";
+import { EditionEditor } from "./edition-editor";
 import { Button } from "@base-ui/react/button";
 import { Input } from "@base-ui/react/input";
 import type {
@@ -97,8 +115,14 @@ export function OrderList({
     </section>
   );
 }
-export function Admin({ locale, t, state }: MemberViewProps) {
-  const { run, demo, upload } = usePortal(),
+export function Admin({
+  locale,
+  t,
+  state,
+  now,
+  error,
+}: MemberViewProps & { error: string }) {
+  const { run, demo, upload, reload } = usePortal(),
     [chosen, choose] = useState("new"),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
@@ -120,223 +144,361 @@ export function Admin({ locale, t, state }: MemberViewProps) {
   }
   const title = (x: PortalSession) =>
     x.topic || t("প্রশ্নোত্তর সেশন", "Q&A session");
+  const destinations = [
+    {
+      id: "members",
+      icon: UsersRound,
+      label: t("সদস্য", "Members"),
+      description: t(
+        "সদস্যপদ ও Playbook কেনাকাটার তথ্য দেখুন।",
+        "Look up accounts, membership status, and Playbook access.",
+      ),
+    },
+    {
+      id: "sessions",
+      icon: CalendarDays,
+      label: t("সেশন", "Sessions"),
+      description: t(
+        "সেশনের সময়, Google Meet লিংক ও রেকর্ডিং পরিচালনা করুন।",
+        "Schedule meetings, share replays, and review questions.",
+      ),
+    },
+    {
+      id: "playbook",
+      icon: BookOpen,
+      label: "Playbook",
+      description: t(
+        "ক্রেতাদের জন্য Markdown সংস্করণ ও অতিরিক্ত উপকরণ প্রকাশ করুন।",
+        "Publish Markdown editions and manage materials for buyers.",
+      ),
+    },
+    {
+      id: "orders",
+      icon: ReceiptText,
+      label: t("অর্ডার", "Orders"),
+      description: t(
+        "পেমেন্ট যাচাই করুন ও পুরোনো কেনাকাটা যুক্ত করুন।",
+        "Review payments and link earlier purchases to an account.",
+      ),
+    },
+  ];
+  const requested = useSearchParams().get("section");
+  const current =
+    destinations.find((item) => item.id === requested) ?? destinations[0];
+  const path = (id: string) =>
+    demo
+      ? "/members/preview?view=admin&section=" + id
+      : "/members/admin?section=" + id;
   return (
-    <>
-      <h1>{t("অ্যাডমিন ডেস্ক", "Admin desk")}</h1>
-      <p className="portal-intro">
-        {t(
-          "সেশন পরিচালনা, প্রশ্ন বাছাই ও সদস্যদের পণ্য প্রকাশ করুন।",
-          "Schedule sessions, select questions, and publish member materials.",
-        )}
-      </p>
-      <p role="status" aria-live="polite">
-        {message}
-      </p>
-      <section className="portal-paper">
-        <h2>{t("সেশন পরিচালনা", "Manage sessions")}</h2>
-        <label className="field">
-          {t("সেশন বেছে নিন", "Choose session")}
-          <select value={chosen} onChange={(e) => choose(e.target.value)}>
-            <option value="new">{t("নতুন সেশন", "New session")}</option>
-            {ordered.map((x) => (
-              <option key={x.id} value={x.id}>
-                {formatDate(x.start, locale)} · {title(x)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <form
-          key={chosen}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            work(async () => {
-              const start = Date.parse(f.get("start") + ":00+06:00");
-              await run({
-                action: "session",
-                id: s?.id,
-                topic: String(f.get("topic") || ""),
-                start,
-                meeting: String(f.get("meeting") || ""),
-              });
-            });
-          }}
-        >
-          <label className="field">
-            {t("বিষয়", "Session topic")}
-            <Input
-              required
-              maxLength={160}
-              name="topic"
-              defaultValue={s ? title(s) : ""}
-            />
-          </label>
-          <div className="form-grid">
-            <label className="field">
-              {t("তারিখ ও সময় (ঢাকা)", "Date and time (Dhaka)")}
-              <input
-                type="datetime-local"
-                name="start"
-                required
-                defaultValue={
-                  s
-                    ? new Date(s.start + 21600000).toISOString().slice(0, 16)
-                    : ""
-                }
-              />
-            </label>
-            <label className="field">
-              {t("মিটিং লিংক", "Meeting link")}
-              <Input
-                type="url"
-                name="meeting"
-                pattern="https://.+"
-                defaultValue={s?.meeting || ""}
-              />
-            </label>
-          </div>
-          <Button type="submit" className="action" disabled={busy}>
-            {t("সেশন সংরক্ষণ করুন", "Save session")}
-          </Button>
-        </form>
-      </section>
-      <section className="portal-paper">
-        <h2>{t("প্রশ্ন বাছাই", "Question queue")}</h2>
-        <label className="field">
-          {t("সেশন অনুযায়ী দেখুন", "Filter by session")}
-          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="">{t("সব সেশন", "All sessions")}</option>
-            {ordered.map((x) => (
-              <option key={x.id} value={x.id}>
-                {formatDate(x.start, locale)} · {title(x)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {state.questions
-          .filter((q) => !filter || q.session === filter)
-          .map((q) => (
-            <div className="queue-row" key={q.session + q.profile}>
-              <p>{q.text}</p>
-              <small>{formatDate(q.updated, locale, true)}</small>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={q.selected}
-                  disabled={busy}
-                  onChange={(e) =>
-                    work(() =>
-                      run({
-                        action: "select",
-                        session: q.session,
-                        profile: q.profile,
-                        selected: e.target.checked,
-                      }),
-                    )
-                  }
-                />
-                {t(
-                  "আলোচনার জন্য নির্বাচিত (ব্যক্তিগত)",
-                  "Selected for discussion (private)",
-                )}
-              </label>
-            </div>
+    <div className="admin-console">
+      <aside className="console-rail">
+        <Link href="/" locale={locale} className="console-brand">
+          <Brand />
+        </Link>
+        <nav aria-label={t("অ্যাডমিন বিভাগ", "Admin sections")}>
+          {destinations.map(({ id, icon: Icon, label }) => (
+            <Link
+              locale={locale}
+              href={path(id)}
+              key={id}
+              aria-current={current.id === id ? "page" : undefined}
+              onClick={() => setMessage("")}
+            >
+              <Icon size={19} aria-hidden="true" />
+              {label}
+            </Link>
           ))}
-        {!state.questions.some((q) => !filter || q.session === filter) && (
-          <p>{t("এখনও প্রশ্ন আসেনি।", "No questions yet.")}</p>
-        )}
-      </section>
-      <section className="portal-paper">
-        <h2>{t("সুরক্ষিত কনটেন্ট প্রকাশ", "Publish protected content")}</h2>
-        {demo ? (
-          <p>
-            {t(
-              "লাইভ অ্যাডমিন অ্যাকাউন্ট থেকে সুরক্ষিত ফাইল আপলোড করা যায়।",
-              "Protected file uploads are available in the live admin account.",
-            )}
-          </p>
-        ) : (
-          <PublishForm
-            {...{ ordered, title, t, busy }}
-            onPublish={(...args) => work(() => upload(...args))}
-          />
-        )}
-      </section>
-      {!demo && (
-        <section className="portal-paper">
-          <h2>{t("পুরোনো কেনাকাটা যুক্ত করুন", "Link an existing purchase")}</h2>
-          <p>
-            {t(
-              "পুরোনো পেমেন্টের রসিদ যাচাই করে তথ্য দিন। একই ইমেইল যাচাই করা অ্যাকাউন্ট অ্যাক্সেস পাবে।",
-              "Check the original payment record first. Access is claimed by the verified account with the matching email.",
-            )}
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              work(() =>
-                run({
-                  action: "legacy",
-                  email: String(f.get("email") || ""),
-                  reference: String(f.get("reference") || ""),
-                  ownsBook: f.has("book"),
-                  until: f.get("until") ? f.get("until") + ":00+06:00" : null,
-                }),
-              );
-            }}
-          >
-            <label className="field">
-              Email
-              <Input type="email" name="email" required />
-            </label>
-            <label className="field">
-              {t("পেমেন্ট রেফারেন্স", "Original payment reference")}
-              <Input name="reference" required maxLength={120} />
-            </label>
-            <label className="check">
-              <input type="checkbox" name="book" />
-              AI Playbook V4
-            </label>
-            <label className="field">
-              {t(
-                "সদস্যপদের শেষ সময় (ঢাকা, ঐচ্ছিক)",
-                "Membership expiry (Dhaka, optional)",
-              )}
-              <input type="datetime-local" name="until" />
-            </label>
-            <Button type="submit" className="action" disabled={busy}>
-              {t("কেনাকাটা যুক্ত করুন", "Link purchase")}
+        </nav>
+        <div className="console-account">
+          <PortalNavLink locale={locale} href={sections.home}>
+            <ArrowUpRight size={17} />
+            {t("মেম্বার পোর্টাল", "Member portal")}
+          </PortalNavLink>
+          {!demo && (
+            <Button
+              onClick={() => authClient()?.auth.signOut({ scope: "local" })}
+            >
+              <LogOut size={17} />
+              {t("সাইন আউট", "Sign out")}
             </Button>
-          </form>
-        </section>
-      )}
-      <OrderList orders={state.orders || []} {...{ locale, t }} staff />
-    </>
+          )}
+        </div>
+      </aside>
+      <div className="console-surface">
+        <div className="console-bar">
+          <div>
+            {t("অ্যাডমিন প্যানেল", "Admin panel")}
+            <ChevronRight size={14} />
+            <strong>{current.label}</strong>
+          </div>
+          <Link
+            href={path(current.id)}
+            locale={locale === "en" ? "bn" : "en"}
+            lang={locale === "en" ? "bn" : "en"}
+          >
+            <Languages size={16} />
+            {locale === "en" ? "বাংলা" : "English"}
+          </Link>
+        </div>
+        <div className="console-content">
+          <header>
+            <h1>{current.label}</h1>
+            <p>{current.description}</p>
+          </header>
+          {error && (
+            <p className="portal-error" role="alert">
+              {error}
+            </p>
+          )}
+          <p className="console-notice" role="status">
+            {message}
+          </p>
+          {current.id === "members" && (
+            <Directory {...{ state, now, locale, t, demo }} />
+          )}
+          {current.id === "sessions" && (
+            <div className="console-columns">
+              <section className="portal-paper">
+                <h2>{t("সেশন পরিচালনা", "Manage sessions")}</h2>
+                <label className="field">
+                  {t("সেশন বেছে নিন", "Choose session")}
+                  <select
+                    value={chosen}
+                    onChange={(e) => choose(e.target.value)}
+                  >
+                    <option value="new">{t("নতুন সেশন", "New session")}</option>
+                    {ordered.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {formatDate(x.start, locale)} · {title(x)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <form
+                  key={chosen}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    work(async () => {
+                      const start = Date.parse(f.get("start") + ":00+06:00");
+                      await run({
+                        action: "session",
+                        id: s?.id,
+                        topic: String(f.get("topic") || ""),
+                        start,
+                        meeting: String(f.get("meeting") || ""),
+                        recordings: String(f.get("recordings") || ""),
+                      });
+                    });
+                  }}
+                >
+                  <label className="field">
+                    {t("বিষয়", "Session topic")}
+                    <Input
+                      required
+                      maxLength={160}
+                      name="topic"
+                      defaultValue={s ? title(s) : ""}
+                    />
+                  </label>
+                  <div className="form-grid">
+                    <label className="field">
+                      {t("তারিখ ও সময় (ঢাকা)", "Date and time (Dhaka)")}
+                      <input
+                        type="datetime-local"
+                        name="start"
+                        required
+                        defaultValue={
+                          s
+                            ? new Date(s.start + 21600000)
+                                .toISOString()
+                                .slice(0, 16)
+                            : ""
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      {t("Google Meet লিংক", "Google Meet link")}
+                      <Input
+                        type="url"
+                        name="meeting"
+                        placeholder="https://meet.google.com/…"
+                        pattern="https://.+"
+                        defaultValue={s?.meeting || ""}
+                      />
+                    </label>
+                  </div>
+                  <label className="field">
+                    {t(
+                      "Unlisted YouTube রেকর্ডিং (প্রতি লাইনে একটি লিংক)",
+                      "Unlisted YouTube recordings (one link per line)",
+                    )}
+                    <textarea
+                      name="recordings"
+                      rows={3}
+                      defaultValue={s?.recordingLinks?.join("\n") ?? ""}
+                    />
+                  </label>
+                  <Button type="submit" className="action" disabled={busy}>
+                    {t("সেশন সংরক্ষণ করুন", "Save session")}
+                  </Button>
+                </form>
+              </section>
+              <section className="portal-paper">
+                <h2>{t("প্রশ্ন বাছাই", "Question queue")}</h2>
+                <label className="field">
+                  {t("সেশন অনুযায়ী দেখুন", "Filter by session")}
+                  <select
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                  >
+                    <option value="">{t("সব সেশন", "All sessions")}</option>
+                    {ordered.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {formatDate(x.start, locale)} · {title(x)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {state.questions
+                  .filter((q) => !filter || q.session === filter)
+                  .map((q) => (
+                    <div className="queue-row" key={q.session + q.profile}>
+                      <p>{q.text}</p>
+                      <small>{formatDate(q.updated, locale, true)}</small>
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={q.selected}
+                          disabled={busy}
+                          onChange={(e) =>
+                            work(() =>
+                              run({
+                                action: "select",
+                                session: q.session,
+                                profile: q.profile,
+                                selected: e.target.checked,
+                              }),
+                            )
+                          }
+                        />
+                        {t(
+                          "আলোচনার জন্য নির্বাচিত (ব্যক্তিগত)",
+                          "Selected for discussion (private)",
+                        )}
+                      </label>
+                    </div>
+                  ))}
+                {!state.questions.some(
+                  (q) => !filter || q.session === filter,
+                ) && <p>{t("এখনও প্রশ্ন আসেনি।", "No questions yet.")}</p>}
+              </section>
+            </div>
+          )}
+          {current.id === "playbook" && (
+            <div className="console-columns">
+              <EditionEditor
+                editions={state.editions ?? []}
+                {...{ demo, t, reload }}
+              />
+              <section className="portal-paper">
+                <h2>{t("সুরক্ষিত কনটেন্ট প্রকাশ", "Publish protected content")}</h2>
+                {demo ? (
+                  <p>
+                    {t(
+                      "লাইভ অ্যাডমিন অ্যাকাউন্ট থেকে সুরক্ষিত ফাইল আপলোড করা যায়।",
+                      "Protected file uploads are available in the live admin account.",
+                    )}
+                  </p>
+                ) : (
+                  <PublishForm
+                    {...{ t, busy }}
+                    onPublish={(...args) => work(() => upload(...args))}
+                  />
+                )}
+              </section>
+            </div>
+          )}
+          {current.id === "orders" && (
+            <div className="console-columns">
+              {!demo && (
+                <section className="portal-paper">
+                  <h2>
+                    {t("পুরোনো কেনাকাটা যুক্ত করুন", "Link an existing purchase")}
+                  </h2>
+                  <p>
+                    {t(
+                      "পুরোনো পেমেন্টের রসিদ যাচাই করে তথ্য দিন। একই ইমেইল যাচাই করা অ্যাকাউন্ট অ্যাক্সেস পাবে।",
+                      "Check the original payment record first. Access is claimed by the verified account with the matching email.",
+                    )}
+                  </p>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget);
+                      work(() =>
+                        run({
+                          action: "legacy",
+                          email: String(f.get("email") || ""),
+                          reference: String(f.get("reference") || ""),
+                          ownsBook: f.has("book"),
+                          until: f.get("until")
+                            ? f.get("until") + ":00+06:00"
+                            : null,
+                        }),
+                      );
+                    }}
+                  >
+                    <label className="field">
+                      Email
+                      <Input type="email" name="email" required />
+                    </label>
+                    <label className="field">
+                      {t("পেমেন্ট রেফারেন্স", "Original payment reference")}
+                      <Input name="reference" required maxLength={120} />
+                    </label>
+                    <label className="check">
+                      <input type="checkbox" name="book" />
+                      AI Playbook V4
+                    </label>
+                    <label className="field">
+                      {t(
+                        "সদস্যপদের শেষ সময় (ঢাকা, ঐচ্ছিক)",
+                        "Membership expiry (Dhaka, optional)",
+                      )}
+                      <input type="datetime-local" name="until" />
+                    </label>
+                    <Button type="submit" className="action" disabled={busy}>
+                      {t("কেনাকাটা যুক্ত করুন", "Link purchase")}
+                    </Button>
+                  </form>
+                </section>
+              )}
+              <OrderList orders={state.orders || []} {...{ locale, t }} staff />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 function PublishForm({
-  ordered,
-  title,
   t,
   busy,
   onPublish,
 }: {
-  ordered: PortalSession[];
-  title: (s: PortalSession) => string;
   t: Translate;
   busy: boolean;
   onPublish: PortalControls["upload"];
 }) {
-  const [kind, setKind] = useState<AssetKind>("workbook");
+  const [kind, setKind] = useState<AssetKind>("video");
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         const file = f.get("file");
-        if (file instanceof File)
-          onPublish(kind, file, String(f.get("session") || "") || undefined);
+        if (file instanceof File) onPublish(kind, file);
       }}
     >
       <label className="field">
@@ -349,23 +511,8 @@ function PublishForm({
           <option value="video">
             {t("Playbook guided video", "Playbook guided video")}
           </option>
-          <option value="recording">
-            {t("সেশন রেকর্ডিং", "Session recording")}
-          </option>
         </select>
       </label>
-      {kind === "recording" && (
-        <label className="field">
-          {t("সেশন", "Session")}
-          <select name="session" required>
-            {ordered.map((x) => (
-              <option key={x.id} value={x.id}>
-                {title(x)} · {new Date(x.start).toISOString().slice(0, 10)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       <label className="field">
         {t("ফাইল", "File")}
         <input

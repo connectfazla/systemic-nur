@@ -22,7 +22,38 @@ export type PortalSession = {
   topic: string;
   meeting: string;
   recording: boolean | string;
+  recordingCount?: number;
+  recordingLinks?: string[];
 };
+export type EditionSummary = {
+  id: string;
+  version: string;
+  released_on: string;
+};
+export type PlaybookEdition = EditionSummary & { markdown: string };
+export type PlaybookLibrary = {
+  editions: EditionSummary[];
+  edition: PlaybookEdition | null;
+};
+export type PublishEdition = {
+  version: string;
+  released_on?: string;
+} & ({ id?: never; markdown: string } | { id: string; markdown?: string });
+export type DirectoryMember = {
+  id: string;
+  email: string;
+  verified: boolean;
+  joined_at: string;
+  member_until: string | null;
+  owns_playbook: boolean;
+  is_admin: boolean;
+};
+export type MemberDirectory = {
+  members: DirectoryMember[];
+  total: number;
+  hasMore: boolean;
+};
+export const MAX_MARKDOWN_BYTES = 1024 * 1024;
 export type PortalState = {
   profile: string;
   accounts: Record<string, { expires: number; ownsBook: boolean }>;
@@ -38,6 +69,7 @@ export type PortalState = {
   email?: string;
   materials?: MaterialKind[];
   orders?: OrderSummary[];
+  editions?: EditionSummary[];
 };
 export type Translate = (bn: string, en: string) => string;
 export type MemberViewProps = {
@@ -55,6 +87,7 @@ export type PortalAction =
       topic: string;
       start: number;
       meeting: string;
+      recordings?: string;
     }
   | { action: "select"; session: string; profile: string; selected: boolean }
   | {
@@ -65,7 +98,12 @@ export type PortalAction =
       until: string | null;
     }
   | { action: "publish"; kind: AssetKind; path: string; session?: string };
-export type AssetRequest = { action: "asset"; kind: AssetKind; id?: string };
+export type AssetRequest = {
+  action: "asset";
+  kind: AssetKind;
+  id?: string;
+  recordingIndex?: number;
+};
 export type UploadRequest = { action: "upload"; kind: AssetKind; ext: string };
 export type BillingDetails = {
   name: string;

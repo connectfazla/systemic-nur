@@ -1,5 +1,11 @@
 import type { Locale } from "../language";
-import type { MaterialKind, OrderSummary, Product } from "../portal-types";
+import type {
+  DirectoryMember,
+  MaterialKind,
+  OrderSummary,
+  PlaybookEdition,
+  Product,
+} from "../portal-types";
 
 // Mirrors the portal tables and RPC signatures in supabase/migrations.
 type Table<Row, RequiredKeys extends keyof Row> = {
@@ -21,6 +27,7 @@ type SessionRow = {
   starts_at: string;
   meeting_url: string;
   recording_path: string;
+  recording_video_ids: string[];
 };
 type QuestionRow = {
   session_id: string;
@@ -67,6 +74,10 @@ export type Database = {
         { kind: MaterialKind; path: string },
         "kind" | "path"
       >;
+      sn_portal_playbook_editions: Table<
+        PlaybookEdition & { published_at: string },
+        "version" | "markdown"
+      >;
       sn_portal_legacy_purchases: Table<
         LegacyRow,
         "reference" | "buyer_email" | "owns_playbook"
@@ -74,6 +85,10 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      sn_list_portal_members: {
+        Args: { p_query: string; p_page: number };
+        Returns: (DirectoryMember & { total: number })[];
+      };
       sn_claim_legacy_access: { Args: { p_user: string }; Returns: undefined };
       sn_save_question: {
         Args: { p_user: string; p_session: string; p_question: string };

@@ -4,6 +4,8 @@ import {
   db,
   identity,
   isAdmin,
+  isUuid,
+  listEditions,
   bucket,
   respond,
   read,
@@ -12,10 +14,8 @@ import {
 } from "../../../lib/server/portal";
 import { reconcileOrder } from "../../../lib/server/sslcommerz";
 import type { PortalState } from "../../../lib/portal-types";
-const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-function isUuid(value: unknown): value is string {
-  return typeof value === "string" && uuid.test(value);
-}
+import { LIVE_WINDOW } from "../../../lib/portal-preview";
+import { parseRecordingLinks, youtubeWatchUrl } from "../../../lib/recordings";
 function validPath(path: unknown, category: string): path is string {
   return (
     typeof path === "string" &&
@@ -41,27 +41,34 @@ export async function GET(req: Request) {
       .from("sn_portal_questions")
       .select("session_id,user_id,question,updated_at,selected");
     await read(client.rpc("sn_claim_legacy_access", { p_user: user.id }));
-    const [access, sessions, queue, purchases, materials] = await Promise.all([
-      read(
-        client
-          .from("sn_portal_access")
-          .select("member_until,owns_playbook")
-          .eq("user_id", user.id)
-          .maybeSingle(),
-      ),
-      read(
-        client
-          .from("sn_portal_sessions")
-          .select("*")
-          .order("starts_at", { ascending: false }),
-      ),
-      read(staff ? questions : questions.eq("user_id", user.id)),
-      read(staff ? orders.limit(250) : orders.eq("user_id", user.id).limit(50)),
-      read(client.from("sn_portal_materials").select("kind")),
-    ]);
+    const [access, sessions, queue, purchases, materials, editions] =
+      await Promise.all([
+        read(
+          client
+            .from("sn_portal_access")
+            .select("member_until,owns_playbook")
+            .eq("user_id", user.id)
+            .maybeSingle(),
+        ),
+        read(
+          client
+            .from("sn_portal_sessions")
+            .select("*")
+            .order("starts_at", { ascending: false }),
+        ),
+        read(staff ? questions : questions.eq("user_id", user.id)),
+        read(
+          staff ? orders.limit(250) : orders.eq("user_id", user.id).limit(50),
+        ),
+        read(client.from("sn_portal_materials").select("kind")),
+        staff ? listEditions(client) : undefined,
+      ]);
     const expires = Date.parse(access?.member_until ?? "") || 0,
       now = Date.now(),
       active = expires > now;
+    const nextId = sessions.findLast(
+      (session) => Date.parse(session.starts_at) + LIVE_WINDOW > now,
+    )?.id;
     return respond({
       profile: user.id,
       email: user.email,
@@ -69,15 +76,17 @@ export async function GET(req: Request) {
       accounts: { [user.id]: { expires, ownsBook: !!access?.owns_playbook } },
       sessions: sessions.map((s) => {
         const start = Date.parse(s.starts_at);
+        const canWatch = (staff || active) && start <= now;
         return {
           id: s.id,
           topic: s.topic,
           start,
-          meeting:
-            staff || (active && now >= start && now < start + 3600000)
-              ? s.meeting_url
-              : "",
-          recording: !!s.recording_path && (staff || active) && start <= now,
+          meeting: staff || (active && s.id === nextId) ? s.meeting_url : "",
+          recording: canWatch && !!s.recording_path,
+          recordingCount: canWatch ? s.recording_video_ids.length : 0,
+          ...(staff
+            ? { recordingLinks: s.recording_video_ids.map(youtubeWatchUrl) }
+            : {}),
         };
       }),
       questions: queue.map((q) => ({
@@ -87,8 +96,10 @@ export async function GET(req: Request) {
         updated: Date.parse(q.updated_at),
         ...(staff ? { selected: q.selected } : {}),
       })),
-      materials: materials.map((m) => m.kind),
+      materials:
+        staff || access?.owns_playbook ? materials.map((m) => m.kind) : [],
       orders: purchases,
+      ...(editions ? { editions } : {}),
     } satisfies PortalState);
   } catch (err) {
     return failure(err);
@@ -143,16 +154,26 @@ export async function POST(req: Request) {
       if (d.kind === "recording" && isUuid(d.id)) {
         if (!(Date.parse(access?.member_until ?? "") > Date.now()))
           throw new ApiError(403, "Active membership required.");
-        path = (
-          await read(
-            client
-              .from("sn_portal_sessions")
-              .select("recording_path")
-              .eq("id", d.id)
-              .lte("starts_at", new Date().toISOString())
-              .maybeSingle(),
+        const session = await read(
+          client
+            .from("sn_portal_sessions")
+            .select("recording_path,recording_video_ids")
+            .eq("id", d.id)
+            .lte("starts_at", new Date().toISOString())
+            .maybeSingle(),
+        );
+        if (d.recordingIndex !== undefined) {
+          if (
+            typeof d.recordingIndex !== "number" ||
+            !Number.isInteger(d.recordingIndex) ||
+            d.recordingIndex < 0
           )
-        )?.recording_path;
+            throw new ApiError(400, "Invalid recording.");
+          const video = session?.recording_video_ids[d.recordingIndex];
+          if (!video) throw new ApiError(404, "This recording is unavailable.");
+          return respond({ url: youtubeWatchUrl(video) });
+        }
+        path = session?.recording_path;
       } else if (d.kind === "workbook" || d.kind === "video") {
         if (!access?.owns_playbook)
           throw new ApiError(403, "Playbook purchase required.");
@@ -212,7 +233,7 @@ export async function POST(req: Request) {
         !d.topic.trim() ||
         d.topic.length > 160 ||
         typeof d.start !== "number" ||
-        !Number.isFinite(d.start)
+        !Number.isFinite(new Date(d.start).getTime())
       )
         throw new ApiError(400, "Provide a topic and session date.");
       const meeting = d.meeting || "";
@@ -226,10 +247,22 @@ export async function POST(req: Request) {
         if (url?.protocol !== "https:" || url.username || url.password)
           throw new ApiError(400, "Use an HTTPS meeting link.");
       }
+      let recordingIds: string[] | undefined;
+      if (d.recordings !== undefined) {
+        const links =
+          typeof d.recordings === "string" && parseRecordingLinks(d.recordings);
+        if (!links)
+          throw new ApiError(
+            400,
+            "Enter one HTTPS YouTube video link per line.",
+          );
+        recordingIds = links;
+      }
       const row = {
         topic: d.topic.trim(),
         starts_at: new Date(d.start).toISOString(),
         meeting_url: meeting,
+        ...(recordingIds ? { recording_video_ids: recordingIds } : {}),
       };
       const q = client.from("sn_portal_sessions");
       if (d.id) {

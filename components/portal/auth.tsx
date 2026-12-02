@@ -34,7 +34,9 @@ export function AuthForm({
   const t: Translate = (bn, en) => (locale === "en" ? en : bn);
   const emailId = useId();
   const passwordId = useId();
-  const [mode, setMode] = useState<"signup" | "signin">("signup"),
+  const [mode, setMode] = useState<"signup" | "signin">(
+      returnPath === "/members/admin" ? "signin" : "signup",
+    ),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
   const configured = !!authClient();
@@ -241,8 +243,8 @@ function Billing({
         <p className="lead">
           {isBook
             ? t(
-                "একবার কিনুন। ওয়ার্কবুক, guided video ও ৩০ দিনের সদস্যপদ পাবেন।",
-                "Pay once for the workbook, guided video and 30 days of membership.",
+                "একবার কিনলেই Playbook-এর পুরোনো ও নতুন সব সংস্করণ, ওয়ার্কবুক, গাইডেড ভিডিও ও ৩০ দিনের সদস্যপদ পাবেন।",
+                "One purchase includes all past and future Playbook editions, the workbook, the guided video, and 30 days of membership.",
               )
             : t(
                 "বর্তমান মেয়াদ থাকলে তার শেষে ৩০ দিন যোগ হবে।",

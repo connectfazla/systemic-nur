@@ -10,10 +10,11 @@ import {
   MessageSquare,
   Settings2,
   UserRound,
-  PanelLeft,
+  Languages,
   type LucideIcon,
 } from "lucide-react";
 import Link from "../locale-link";
+import { Brand } from "../brand";
 import { AuthForm, useSession } from "./auth";
 import { HomeView, QuestionView, Recordings, Library, Account } from "./member";
 import { Admin, OrderList } from "./admin";
@@ -31,6 +32,7 @@ import type {
   Translate,
 } from "../../lib/portal-types";
 import { authClient, portalRequest } from "../../lib/browser-portal";
+import { parseRecordingLinks, youtubeWatchUrl } from "../../lib/recordings";
 import {
   readPreview,
   updatePreview,
@@ -142,11 +144,28 @@ function Workspace({
         if (d.action === "session") {
           if (d.meeting && !safeUrl(d.meeting))
             throw new Error(t("HTTPS লিংক দিন।", "Enter an HTTPS link."));
+          const videos =
+            d.recordings === undefined
+              ? undefined
+              : parseRecordingLinks(d.recordings);
+          if (videos === null)
+            throw new Error(
+              t(
+                "প্রতি লাইনে একটি YouTube লিংক দিন।",
+                "Enter one YouTube link per line.",
+              ),
+            );
           const existing = s.sessions.find((x) => x.id === d.id);
           const details = {
             topic: d.topic,
             start: d.start,
             meeting: d.meeting,
+            ...(videos
+              ? {
+                  recordingCount: videos.length,
+                  recordingLinks: videos.map(youtubeWatchUrl),
+                }
+              : {}),
           };
           if (existing) Object.assign(existing, details);
           else if (!d.id)
@@ -186,11 +205,18 @@ function Workspace({
     } else await portalRequest("/api/portal", d);
     await reload();
   }
-  async function openAsset(kind: AssetKind, id?: string) {
+  async function openAsset(
+    kind: AssetKind,
+    id?: string,
+    recordingIndex?: number,
+  ) {
     try {
       if (demo) {
+        const session = state?.sessions.find((s) => s.id === id);
         const url = safeUrl(
-          state?.sessions.find((s) => s.id === id)?.recording,
+          recordingIndex === undefined
+            ? session?.recording
+            : session?.recordingLinks?.[recordingIndex],
         );
         if (url) location.assign(url);
         return;
@@ -199,6 +225,7 @@ function Workspace({
         action: "asset",
         kind,
         id,
+        recordingIndex,
       });
       location.assign(data.url);
     } catch (e) {
@@ -230,104 +257,146 @@ function Workspace({
     tabs.push(["admin", Settings2, t("অ্যাডমিন ডেস্ক", "Admin desk")]);
   const props = { locale, t, now };
   return (
-    <PortalContext.Provider value={{ demo, run, openAsset, upload }}>
-      <div className="wrap portal-shell">
-        <aside className="portal-rail">
-          <div className="rail-title">
-            <PanelLeft size={18} />
-            Systemic Nur Members
-          </div>
-          <nav aria-label={t("পোর্টাল মেনু", "Portal navigation")}>
-            {tabs.map(([v, Icon, label]) => (
-              <PortalNavLink
-                key={v}
-                locale={locale}
-                href={sections[v]}
-                aria-current={
-                  screen === v || (v === "library" && screen === "reader")
-                    ? "page"
-                    : undefined
+    <PortalContext.Provider value={{ demo, run, openAsset, upload, reload }}>
+      {screen === "admin" ? (
+        state && (demo || state.admin) ? (
+          <Admin {...props} state={state} error={error} />
+        ) : (
+          <section className="wrap portal-loading">
+            <h1>{t("অ্যাডমিন প্যানেল", "Admin panel")}</h1>
+            <p role={error ? "alert" : "status"}>
+              {error || t("লোড হচ্ছে…", "Loading…")}
+            </p>
+            <PortalNavLink locale={locale} href={sections.home}>
+              {t("মেম্বার হোম", "Member home")}
+            </PortalNavLink>
+          </section>
+        )
+      ) : (
+        <div className="member-workspace">
+          <div className="member-bar">
+            <div className="wrap">
+              <Link locale={locale} href="/" aria-label="Systemic Nur">
+                <Brand />
+              </Link>
+              <span>{t("সদস্য পোর্টাল", "Member portal")}</span>
+              <Link
+                locale={locale === "en" ? "bn" : "en"}
+                href={
+                  (demo ? "/members/preview" : sections[screen]) +
+                  (params.size ? "?" + params.toString() : "")
                 }
               >
-                <Icon size={18} />
-                {label}
-              </PortalNavLink>
-            ))}
-          </nav>
-          {demo && state ? (
-            <details className="preview-settings">
-              <summary>{t("ডেমো অ্যাকাউন্ট", "Demo account")}</summary>
-              <label className="field">
-                {t("নমুনা প্রোফাইল", "Sample profile")}
-                <select
-                  value={state.profile}
-                  onChange={(e) => {
-                    const profile = e.target.value;
-                    updatePreview((s) => {
-                      s.profile = profile;
-                    });
-                  }}
-                >
-                  {[
-                    ["buyer", t("Playbook ক্রেতা", "Playbook buyer")],
-                    ["member", t("শুধু সদস্য", "Member only")],
-                    [
-                      "expired",
-                      t("মেয়াদোত্তীর্ণ ক্রেতা", "Expired member, owns Playbook"),
-                    ],
-                    ["free", t("ফ্রি অ্যাকাউন্ট", "Free account")],
-                  ].map(([v, l]) => (
-                    <option value={v} key={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </details>
-          ) : (
-            !demo && (
-              <Button
-                className="portal-link"
-                onClick={() => authClient()?.auth.signOut({ scope: "local" })}
-              >
-                <LogOut size={16} />
-                {t("সাইন আউট", "Sign out")}
-              </Button>
-            )
-          )}
-        </aside>
-        <div className="portal-main">
-          {error && (
-            <p role="alert" className="portal-error">
-              {error}
-            </p>
-          )}
-          {!state ? (
-            <>
-              <h1>{t("মেম্বার পোর্টাল", "Member portal")}</h1>
-              {!error && <p>{t("লোড হচ্ছে…", "Loading…")}</p>}
-              <Link locale={locale} href="/members/portal">
-                {t("মেম্বার হোম", "Member home")}
+                <Languages size={16} />
+                {locale === "en" ? "বাংলা" : "English"}
               </Link>
-            </>
-          ) : screen === "home" ? (
-            <HomeView {...props} state={state} />
-          ) : screen === "question" ? (
-            <QuestionView {...props} state={state} />
-          ) : screen === "recordings" ? (
-            <Recordings {...props} state={state} />
-          ) : screen === "library" || screen === "reader" ? (
-            <Library {...props} state={state} reader={screen === "reader"} />
-          ) : screen === "admin" ? (
-            <Admin {...props} state={state} />
-          ) : (
-            <>
-              <Account {...props} state={state} />
-              <OrderList {...props} orders={state.orders || []} />
-            </>
-          )}
+            </div>
+          </div>
+          <div className="wrap portal-shell">
+            <aside className="portal-rail">
+              <div className="rail-title">
+                {t("আমার অ্যাকাউন্ট", "My account")}
+              </div>
+              <nav aria-label={t("পোর্টাল মেনু", "Portal navigation")}>
+                {tabs.map(([v, Icon, label]) => (
+                  <PortalNavLink
+                    key={v}
+                    locale={locale}
+                    href={sections[v]}
+                    aria-current={
+                      screen === v || (v === "library" && screen === "reader")
+                        ? "page"
+                        : undefined
+                    }
+                  >
+                    <Icon size={18} />
+                    {label}
+                  </PortalNavLink>
+                ))}
+              </nav>
+              {demo && state ? (
+                <details className="preview-settings">
+                  <summary>{t("ডেমো অ্যাকাউন্ট", "Demo account")}</summary>
+                  <label className="field">
+                    {t("নমুনা প্রোফাইল", "Sample profile")}
+                    <select
+                      value={state.profile}
+                      onChange={(e) => {
+                        const profile = e.target.value;
+                        updatePreview((s) => {
+                          s.profile = profile;
+                        });
+                      }}
+                    >
+                      {[
+                        ["buyer", t("Playbook ক্রেতা", "Playbook buyer")],
+                        ["member", t("শুধু সদস্য", "Member only")],
+                        [
+                          "expired",
+                          t(
+                            "মেয়াদোত্তীর্ণ ক্রেতা",
+                            "Expired member, owns Playbook",
+                          ),
+                        ],
+                        ["free", t("ফ্রি অ্যাকাউন্ট", "Free account")],
+                      ].map(([v, l]) => (
+                        <option value={v} key={v}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </details>
+              ) : (
+                !demo && (
+                  <Button
+                    className="portal-link"
+                    onClick={() =>
+                      authClient()?.auth.signOut({ scope: "local" })
+                    }
+                  >
+                    <LogOut size={16} />
+                    {t("সাইন আউট", "Sign out")}
+                  </Button>
+                )
+              )}
+            </aside>
+            <div className="portal-main">
+              {error && (
+                <p role="alert" className="portal-error">
+                  {error}
+                </p>
+              )}
+              {!state ? (
+                <>
+                  <h1>{t("মেম্বার পোর্টাল", "Member portal")}</h1>
+                  {!error && <p>{t("লোড হচ্ছে…", "Loading…")}</p>}
+                  <Link locale={locale} href="/members/portal">
+                    {t("মেম্বার হোম", "Member home")}
+                  </Link>
+                </>
+              ) : screen === "home" ? (
+                <HomeView {...props} state={state} />
+              ) : screen === "question" ? (
+                <QuestionView {...props} state={state} />
+              ) : screen === "recordings" ? (
+                <Recordings {...props} state={state} />
+              ) : screen === "library" || screen === "reader" ? (
+                <Library
+                  {...props}
+                  state={state}
+                  reader={screen === "reader"}
+                />
+              ) : (
+                <>
+                  <Account {...props} state={state} />
+                  <OrderList {...props} orders={state.orders || []} />
+                </>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </PortalContext.Provider>
   );
 }

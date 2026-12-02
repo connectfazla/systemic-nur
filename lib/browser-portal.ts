@@ -3,8 +3,11 @@ import type {
   AssetRequest,
   CheckoutRequest,
   CheckoutResult,
+  MemberDirectory,
   PortalAction,
   PortalState,
+  PlaybookLibrary,
+  PublishEdition,
   UploadRequest,
 } from "./portal-types";
 
@@ -15,7 +18,12 @@ export function authClient() {
   if (!url || !key) return null;
   return (singleton ??= createClient(url, key));
 }
-type Payload = CheckoutRequest | PortalAction | AssetRequest | UploadRequest;
+type Payload =
+  | CheckoutRequest
+  | PortalAction
+  | AssetRequest
+  | UploadRequest
+  | PublishEdition;
 
 export function portalRequest(
   path: "/api/portal" | "/api/portal?view=admin",
@@ -36,6 +44,16 @@ export function portalRequest(
   path: "/api/checkout",
   body: CheckoutRequest,
 ): Promise<CheckoutResult>;
+export function portalRequest(
+  path: "/api/portal/playbook" | `/api/portal/playbook?edition=${string}`,
+): Promise<PlaybookLibrary>;
+export function portalRequest(
+  path: "/api/portal/playbook",
+  body: PublishEdition,
+): Promise<{ ok: true }>;
+export function portalRequest(
+  path: `/api/portal/members?${string}`,
+): Promise<MemberDirectory>;
 export async function portalRequest(
   path: string,
   body?: Payload,

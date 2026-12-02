@@ -5,6 +5,7 @@ import {
   type User,
 } from "@supabase/supabase-js";
 import type { Database } from "./database";
+import type { EditionSummary } from "../portal-types";
 
 export const bucket = "sn-member-content";
 export const products = {
@@ -50,6 +51,26 @@ export async function read(query: PromiseLike<Result>): Promise<unknown> {
     throw new ApiError(500, "The portal could not complete this request.");
   return data;
 }
+// PostgREST caps rows per request. Keep historical editions selectable as the archive grows.
+export async function listEditions(
+  client: PortalDatabase,
+): Promise<EditionSummary[]> {
+  const editions: EditionSummary[] = [];
+  const pageSize = 250;
+  for (let offset = 0; ; offset += pageSize) {
+    const page = await read(
+      client
+        .from("sn_portal_playbook_editions")
+        .select("id,version,released_on")
+        .order("released_on", { ascending: false })
+        .order("published_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + pageSize - 1),
+    );
+    editions.push(...page);
+    if (page.length < pageSize) return editions;
+  }
+}
 export async function isAdmin(client: PortalDatabase, user: User) {
   return !!(await read(
     client
@@ -68,6 +89,12 @@ export async function readBody(
 }
 export function isJsonObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+export function isUuid(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)
+  );
 }
 export function respond(data: unknown, status = 200) {
   return Response.json(data, {

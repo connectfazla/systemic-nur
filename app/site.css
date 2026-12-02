@@ -27,18 +27,10 @@
   font-display: swap;
 }
 @font-face {
-  font-family: Instrument;
-  src: url("@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2")
+  font-family: "Source Serif 4";
+  src: url("@fontsource-variable/source-serif-4/files/source-serif-4-latin-standard-normal.woff2")
     format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: Instrument;
-  src: url("@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2")
-    format("woff2");
-  font-weight: 400;
-  font-style: italic;
+  font-weight: 200 900;
   font-display: swap;
 }
 :root {
@@ -53,7 +45,8 @@
   --line: #cfcfdd;
   --wash: #ececf4;
   --inverted: #d0d0df;
-  --display: Instrument, BengaliDisplay, Georgia, serif;
+  --display-latin: "Source Serif 4";
+  --display: var(--display-latin), BengaliDisplay, Georgia, serif;
   --body: DM, Bengali, Arial, sans-serif;
   color-scheme: light;
 }
@@ -127,7 +120,8 @@ h3 {
 }
 h1 em,
 h2 em {
-  font-weight: 400;
+  font-weight: inherit;
+  font-style: normal;
   color: var(--accent-ink);
 }
 p {
@@ -315,25 +309,21 @@ footer a:hover,
   padding-block: clamp(48px, 5vw, 78px);
 }
 .home-copy h1 {
-  font-family: BengaliDisplay, Instrument, serif;
+  font-family: BengaliDisplay, var(--display-latin), Georgia, serif;
   font-size: clamp(3.6rem, 5.1vw, 4.6rem);
   font-weight: 500;
   line-height: 1.22;
   color: var(--ink);
 }
-.home-copy .display-en {
-  font:
-    400 1.13em/1 Instrument,
-    serif;
-}
 .home-copy h1 em {
-  font:
-    italic 400 1.29em/0.98 Instrument,
-    serif;
-  letter-spacing: -0.038em;
+  font-family: inherit;
+  font-style: normal;
+  font-weight: 600;
   color: var(--accent-ink);
-  display: inline-block;
-  margin-bottom: 0.04em;
+}
+html[lang="bn"] .home-copy h1 { line-height: 1.36; }
+@media (max-width: 600px) {
+  html[lang="bn"] .home-copy h1 { font-size: clamp(2rem, 10vw, 2.9rem); }
 }
 .home-copy > p {
   max-width: 530px;
@@ -371,9 +361,7 @@ footer a:hover,
   padding: 15px 20px;
 }
 .portrait figcaption span {
-  font:
-    italic 400 clamp(1.45rem, 1.95vw, 2.1rem)/1.1 Instrument,
-    serif;
+  font: 600 clamp(1.2rem, 0.9rem + 0.8vw, 1.55rem)/1.25 var(--display);
 }
 .portrait small {
   font-size: 0.84rem;
@@ -770,10 +758,12 @@ footer .footer-foot {
   font-size: 0.72rem;
 }
 .book-cover strong {
-  font:
-    400 2.85rem/0.94 Instrument,
-    serif;
+  font: 550 2rem/1.05 var(--display);
   margin: 18px 0 10px;
+}
+.book-cover i,
+.mini-cover i {
+  font-style: normal;
 }
 .book-lines {
   flex: 1;
@@ -1194,9 +1184,6 @@ details summary {
     font-size: clamp(2.9rem, 9vw, 4.3rem);
     line-height: 1.22;
   }
-  .home-copy h1 em {
-    font-size: 1.32em;
-  }
   .home-copy > p {
     margin-top: 15px;
     font-size: 1.02rem;
@@ -1435,10 +1422,9 @@ footer .brand-accent,
 }
 html[lang="en"] .home-copy h1 {
   font-family: var(--display);
-  font-weight: 400;
-}
-html[lang="en"] .home-copy h1 em {
-  font-size: 1.17em;
+  font-size: clamp(2rem, 1.25rem + 3vw, 4rem);
+  font-weight: 550;
+  line-height: 1.12;
 }
 @media (max-width: 380px) {
   .header-row.wrap {
@@ -1712,7 +1698,7 @@ footer .folio {
   justify-content: space-between;
 }
 .mini-cover span {
-  font: 400 2rem/0.95 var(--display);
+  font: 550 1.3rem/1.15 var(--display);
 }
 .mini-cover b {
   font-size: 0.75rem;
@@ -1917,3 +1903,38 @@ footer .folio {
     scroll-padding-block-start: 12px;
   }
 }
+
+.directory table, .playbook-text table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-block: 1rem;
+}
+.directory th, .directory td, .playbook-text th, .playbook-text td {
+  text-align: start;
+  border-bottom: 1px solid var(--line);
+  padding: .7rem .4rem;
+  overflow-wrap: anywhere;
+}
+.directory table { table-layout: fixed; }
+.directory th:first-child { width: 50%; }
+.directory tbody th { font-weight: 550; }
+.directory small { display: block; }
+.directory-pages, .replay-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.portal-list article .replay-actions { flex: 0 1 auto; }
+.edition-reader select { max-width: 100%; }
+.playbook-text { max-width: 68ch; margin-block-start: 1.5rem; line-height: 1.7; overflow-wrap: anywhere; }
+.playbook-text :is(h2,h3,h4) { margin-block: 1.35em .45em; }
+.playbook-text :is(img, pre) { max-width: 100%; }
+.playbook-text pre, .markdown-table { overflow-x: auto; }
+.playbook-text pre { padding: 1rem; background: var(--wash); }
+@media (max-width: 600px) {
+  .portal-list article:has(.replay-actions) { flex-wrap: wrap; }
+}
+
+body:has(.member-workspace) > :is(.site-header, footer) { display: none; }
+.member-workspace { min-height: 100svh; }
+.member-bar { background: var(--sheet); border-bottom: 1px solid var(--line); }
+.member-bar > div { display: flex; align-items: center; gap: 14px; min-height: 60px; }
+.member-bar a { text-decoration: none; }
+.member-bar span:not(.brand, .brand-accent) { border-left: 1px solid var(--line); padding-left: 14px; font-size: .875rem; color: var(--secondary); }
+.member-bar a:last-child { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
