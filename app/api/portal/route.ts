@@ -243,7 +243,13 @@ export async function POST(req: Request) {
       if (!path)
         throw new ApiError(404, "This material has not been published yet.");
       const { signedUrl } = await read(
-        client.storage.from(bucket).createSignedUrl(path, 300),
+        client.storage
+          .from(bucket)
+          .createSignedUrl(
+            path,
+            300,
+            d.kind === "workbook" ? { download: "AI-Playbook.pdf" } : undefined,
+          ),
       );
       return respond({ url: signedUrl });
     }

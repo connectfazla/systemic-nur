@@ -501,6 +501,16 @@ export function Library({
   const { openAsset, demo } = usePortal();
   const owned = state.accounts[state.profile].ownsBook,
     steps = locale === "en" ? workflowEn : workflowBn;
+  const download = owned && state.materials?.includes("workbook") && (
+    <Button
+      type="button"
+      className="action"
+      onClick={() => openAsset("workbook")}
+    >
+      {t("Playbook PDF ডাউনলোড করুন", "Download Playbook PDF")}
+    </Button>
+  );
+  const hasVideo = owned && state.materials?.includes("video");
   const [latest, setLatest] = useState<LibraryCover | null>(null);
   useEffect(() => {
     setLatest(null);
@@ -526,6 +536,20 @@ export function Library({
           "Buy the Playbook once and keep access to every edition, even after your membership expires.",
         )}
       </p>
+      {reader && (download || hasVideo) && (
+        <div className="actions">
+          {download}
+          {hasVideo && (
+            <Button
+              type="button"
+              className="portal-link"
+              onClick={() => openAsset("video")}
+            >
+              {t("গাইডেড ভিডিও দেখুন", "Watch guided video")}
+            </Button>
+          )}
+        </div>
+      )}
       {reader && owned && !demo && (
         <Suspense
           fallback={
@@ -570,36 +594,23 @@ export function Library({
               )}
             </p>
             {owned ? (
-              <PortalLink
-                primary
-                locale={locale}
-                to="/members/library/playbook"
-              >
-                {t("Playbook খুলুন", "Open Playbook")}
-              </PortalLink>
+              <div className="actions">
+                {download}
+                <PortalLink
+                  primary={!download}
+                  locale={locale}
+                  to="/members/library/playbook"
+                >
+                  {download
+                    ? t("সংস্করণগুলো পড়ুন", "Read editions")
+                    : t("Playbook খুলুন", "Open Playbook")}
+                </PortalLink>
+              </div>
             ) : (
               <PortalLink primary locale={locale} to="/playbook">
                 {t("Playbook দেখুন", "Explore the Playbook")}
               </PortalLink>
             )}
-          </div>
-        </section>
-      )}
-      {reader && owned && !!state.materials?.length && (
-        <section className="portal-paper">
-          <h2>{t("অতিরিক্ত উপকরণ", "Additional materials")}</h2>
-          <div className="actions">
-            {state.materials.map((kind) => (
-              <Button
-                className="portal-link"
-                key={kind}
-                onClick={() => openAsset(kind)}
-              >
-                {kind === "workbook"
-                  ? t("ওয়ার্কবুক খুলুন", "Open workbook")
-                  : t("গাইডেড ভিডিও দেখুন", "Watch guided video")}
-              </Button>
-            ))}
           </div>
         </section>
       )}

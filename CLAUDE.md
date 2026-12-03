@@ -2,6 +2,14 @@
 
 Systemic Nur is a bilingual Next.js site with a paid member portal, Playbook library, and coach panel. Bangla uses the root routes and English uses `/en`. The portal uses Supabase Auth, Postgres, and Storage. SSLCommerz handles checkout in BDT.
 
+## Pending before launch
+
+- [ ] Connect the client’s hosting and Supabase project. Apply any pending migrations from 001–012, configure Supabase Auth, and verify the coach can sign in.
+- [ ] Upload the final downloadable Playbook PDF in **Admin → Playbook → Publish protected content → Playbook PDF**. The buyer’s **Download Playbook PDF** button appears in the library after publication. Verify the file downloads with a buyer account, including after membership expiry.
+- [ ] Add the client’s upcoming Meet sessions and approved replays. Add Markdown editions or a guided video if the client supplies them, and carry over existing customer access if replacing a live setup.
+- [ ] Connect SSLCommerz and verify checkout and settlement on a public staging URL. Connect Supabase Auth email, the portal email provider, and the dispatch scheduler. Verify recovery and portal email delivery with test inboxes.
+- [ ] Confirm the submission destination for consultation and readiness forms before replacing the existing site. Verify the manual QR payment destination if it is in use.
+
 ## Start here
 
 1. Give the client’s GitHub account access to the repository. From a checkout of `main`, open Claude Code in the repository root so it loads this file.
@@ -53,7 +61,7 @@ on conflict (user_id) do nothing;
 ## Prepare the client’s content
 
 - **Sessions and recordings.** Add the upcoming dates and Google Meet URLs under **Sessions**. Under **Recordings**, select a session and add the titled, unlisted YouTube replays in viewing order.
-- **Playbook.** Publish the current Markdown edition and any editions the client wants in the archive. Add optional JPEG, PNG, or WebP covers up to 1 MiB. Upload the actual PDF workbook and guided video under **Playbook**, then test playback and download with a buyer account.
+- **Playbook.** Upload the downloadable PDF under **Playbook → Publish protected content**. The latest uploaded PDF is the file buyers download. The online Markdown archive and guided video are optional. Markdown editions support optional JPEG, PNG, or WebP covers up to 1 MiB.
 - **Existing customers.** If replacing an existing setup, confirm how customer accounts, paid access, and private files will carry over. Under **Orders → Link an existing purchase**, link previously reconciled purchases to the matching verified buyer email. Review member access and write a reason for manual changes under **Members**.
 - **Consultation and readiness forms.** These pages validate fields locally and link to forms on `systemicnur.com`. If replacing that site, preserve the original forms at a working destination or connect a submission backend before the domain cutover. Also check the manual QR payment destination if the client uses that flow. The sitemap and canonical metadata currently use `systemicnur.com`.
 

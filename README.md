@@ -1,51 +1,44 @@
 # Systemic Nur
 
-A Bangla-first Systemic Nur website and membership portal. The React app and Node.js API routes use strict TypeScript on Next.js. Base UI provides buttons and text inputs. The homepage, program pages, evidence archive and news article render as server-generated HTML.
+A Bangla-first website, paid membership portal, and Playbook store. English is available under `/en`. The app uses Next.js, React, TypeScript, Supabase, and SSLCommerz.
+
+## Features
+
+| Area | What you can do |
+| --- | --- |
+| Member portal | Sign up, verify your email, recover or change your password, manage email preferences, and review your orders and membership expiry. |
+| Members Live | Join the next Google Meet with an active membership, submit a question before the cutoff, and watch titled, ordered session replays. |
+| AI Playbook | Download the published PDF from your library and browse any online editions the coach publishes. A Playbook purchase provides lifetime access, including after membership expires. Editions support Markdown and optional cover images. |
+| Coach dashboard | Track active memberships, upcoming expirations, Playbook ownership, and paid sales. Search and filter accounts, grant or extend access, end membership, and adjust Playbook access with an audit history. |
+| Content management | Schedule sessions, review submitted questions, add and reorder multiple YouTube replays, upload the downloadable Playbook PDF, and publish online editions or guided video. |
+| Payments | Use hosted SSLCommerz checkout and verify orders before access is granted. The coach can reconcile pending payments and link verified historical purchases. |
+| Email | Edit welcome, receipt, renewal, expiry, Playbook release, session reminder, and replay emails. Review delivery history and retry failures. Resend is the default and Manysend can be configured as the alternative. |
+
+Membership costs ৳499 for 30 days. A ৳1,990 Playbook purchase includes lifetime Playbook access and 30 days of membership. Renewals add 30 days from the later of today or the current expiry.
 
 ## Run locally
 
-Use Node.js 22 or later. Run `npm ci` and `npm run dev`. Run `npm run typecheck` for a standalone type check. For the production build, run `npm run build` and `npm start`.
+Use Node.js 22 or later.
 
-## Languages
+```sh
+npm ci
+npm run dev
+```
 
-Bangla is the default at the original paths. Each page has an English equivalent under `/en`. The header switch preserves the current page, query parameters, and fragment. Both versions render their own HTML language, canonical URL and alternate-language links.
+Open [http://localhost:3000](http://localhost:3000). The two demos use browser-local sample data and can be explored before connecting Supabase.
 
-## Content and navigation
-
-The desktop and expanded mobile menus were checked on the live site on 2 December 2026. The desktop Masterclass link opens `/live`. Mobile also links to the recording at `/masterclass`. The footer and sitemap supplied the additional public content routes.
-
-| Area | Routes |
+| Route | Opens |
 | --- | --- |
-| Main menu | `/`, `/live`, `/playbook`, `/membership`, `/consultation`, `/members` |
-| Recordings | `/masterclass`, `/masterclass/readiness` |
-| Footer and learning resources | `/results`, `/about`, `/news/ai-playbook-v3`, `/news`, `/free-courses` |
-| Public transaction screens | `/checkout`, `/members/checkout`, `/payment/qr` |
+| `/members/preview` | Member demo with selectable account profiles |
+| `/members/admin/preview` | Coach demo |
+| `/members` | Member sign-up and sign-in |
+| `/members/admin` | Sign-in for the verified coach account |
 
-The source content includes the V4 purchase terms, the dated V3 announcement, session rules, both consultation tiers, the five-step campaign example and the historical results with their denominators and reporting periods. Members Live dates follow the published first- and third-Wednesday schedule at 21:30 in Dhaka.
+Run `npm run typecheck` to check types or `npm run build` followed by `npm start` to run the production build locally.
 
-## Design references
+## Production setup
 
-Systemic Nur’s live color tokens supply the navy (#0D0D3A), primary orange (#FF6B35), display orange (#D9480F) and page background (#F2F2F7). Smaller orange text uses a darker shade for contrast. Noto Serif Bengali and Source Serif 4 carry the headlines. Noto Sans Bengali and DM Sans carry body copy and controls.
-
-The header, footer and Playbook cover use the live site’s Systemic Nur wordmark in Hind Siliguri. The original browser icons are served locally from `public`.
-
-The Mobbin review informed the use of an identifiable instructor portrait and a product demonstration alongside curriculum details. [Skillshare](https://mobbin.com/sites/sections/62f33746-d341-495d-baeb-f5f57bb4a439) · [Sana](https://mobbin.com/sites/sections/ddf89bd0-229e-4f64-8405-84186e405591)
-
-The member home puts the next session and the member’s access dates together. An expired Playbook buyer sees their library first. The coach overview puts payment review and session preparation beside the membership figures. These choices drew on lesson scheduling and subscription management screens. [Preply on Mobbin](https://mobbin.com/screens/900344ad-22ba-48b3-ac81-5513a2b24a15?utm_source=codex&utm_medium=ai-assistant&utm_source_platform=mcp) · [Wix on Mobbin](https://mobbin.com/screens/e3edaaf5-1832-4828-97cf-201b86b65c2c?utm_source=codex&utm_medium=ai-assistant&utm_source_platform=mcp)
-
-## Admin dashboard and Playbook editions
-
-The standalone coach panel at `/members/admin` opens with active memberships, memberships expiring within seven days, lifetime Playbook owners and paid sales over the last 30 days. The overview links to the next session’s questions and Meet settings, orders under review, Playbook publishing and email activity. Use **Sessions** for Google Meet and scheduling. In **Recordings**, choose a session to add titled YouTube replays, edit their links, arrange their playback order, or remove a video. Active members can open the published recordings after the session starts.
-
-In **Members**, search by email or filter by membership status and Playbook access. Open a member’s account to grant or extend membership by 30 days, end membership immediately, or change Playbook access. Each change records the coach, time, reason and resulting access. Membership extensions start at the later of today or the current expiry. Manual access changes preserve order history.
-
-The member navigation contains only member tools. The live coach panel requires a verified administrator account. Use `/members/preview` for sample member profiles and `/members/admin/preview` for the coach demo. Both previews use local sample data.
-
-Upload a UTF-8 Markdown file under **Playbook**. Each edition can have an optional JPEG, PNG or WebP cover up to 1 MiB. Editors can replace or remove it later. The release date determines the latest edition. Publish a new edition to retain the archive, or select an existing edition to revise its label, date or file. One verified Playbook purchase unlocks every edition, including after membership expiry.
-
-## Membership portal
-
-Anyone can sign up at `/members`. The API checks the account’s verified email and paid access. A ৳499 purchase adds 30 days to the later of today and the current expiry. A ৳1,990 Playbook purchase includes the same 30 days and permanent access to its workbook and guided video. Buyers can see their payments at `/members/account`. Nur can review orders, reconcile pending payments, schedule sessions, and publish files at `/members/admin`.
+See [CLAUDE.md](CLAUDE.md#pending-before-launch) for the setup and launch checklist. The production Playbook download appears after the coach uploads the final PDF under **Admin → Playbook → Publish protected content → Playbook PDF**. Online editions and the guided video can be published separately.
 
 ### Connect a Supabase project
 
@@ -87,6 +80,33 @@ Allow both `/members/reset-password` and `/en/members/reset-password` on your pu
 The demo at `/members/preview` runs without credentials. For the payment database regression check, run `psql "$LOCAL_DATABASE_URL" -X -f tests/portal-payments.sql` against a local Supabase database with the migrations applied. Run `tests/portal-library.sql` the same way for the edition archive, directory permissions, and session replay checks. Run `tests/portal-email.sql` for template, queue, eligibility, preference and retry checks. Run `tests/portal-member-management.sql` for audited access changes and `tests/portal-replays.sql` for recording revisions and legacy session updates. The SQL tests roll back their fixtures.
 
 Integration checks used local Supabase Auth, PostgREST and PostgreSQL with simulated gateway and storage-signing responses. They covered account creation, simultaneous checkouts, incorrect amounts, risk review, callback replay, order reconciliation, membership renewal, the question cutoff, and Playbook access after membership expiry. The local Auth instance automatically confirmed test email addresses. Merchant processing, email delivery and private file delivery need connected-service verification.
+
+## Languages
+
+Bangla is the default at the original paths. Each page has an English equivalent under `/en`. The header switch preserves the current page, query parameters, and fragment. Both versions render their own HTML language, canonical URL and alternate-language links.
+
+## Content and navigation
+
+The desktop and expanded mobile menus were checked on the live site on 2 December 2026. The desktop Masterclass link opens `/live`. Mobile also links to the recording at `/masterclass`. The footer and sitemap supplied the additional public content routes.
+
+| Area | Routes |
+| --- | --- |
+| Main menu | `/`, `/live`, `/playbook`, `/membership`, `/consultation`, `/members` |
+| Recordings | `/masterclass`, `/masterclass/readiness` |
+| Footer and learning resources | `/results`, `/about`, `/news/ai-playbook-v3`, `/news`, `/free-courses` |
+| Public transaction screens | `/checkout`, `/members/checkout`, `/payment/qr` |
+
+The source content includes the V4 purchase terms, the dated V3 announcement, session rules, both consultation tiers, the five-step campaign example and the historical results with their denominators and reporting periods. Members Live dates follow the published first- and third-Wednesday schedule at 21:30 in Dhaka.
+
+## Design references
+
+Systemic Nur’s live color tokens supply the navy (#0D0D3A), primary orange (#FF6B35), display orange (#D9480F) and page background (#F2F2F7). Smaller orange text uses a darker shade for contrast. Noto Serif Bengali and Source Serif 4 carry the headlines. Noto Sans Bengali and DM Sans carry body copy and controls.
+
+The header, footer and Playbook cover use the live site’s Systemic Nur wordmark in Hind Siliguri. The original browser icons are served locally from `public`.
+
+The Mobbin review informed the use of an identifiable instructor portrait and a product demonstration alongside curriculum details. [Skillshare](https://mobbin.com/sites/sections/62f33746-d341-495d-baeb-f5f57bb4a439) · [Sana](https://mobbin.com/sites/sections/ddf89bd0-229e-4f64-8405-84186e405591)
+
+The member home puts the next session and the member’s access dates together. An expired Playbook buyer sees their library first. The coach overview puts payment review and session preparation beside the membership figures. These choices drew on lesson scheduling and subscription management screens. [Preply on Mobbin](https://mobbin.com/screens/900344ad-22ba-48b3-ac81-5513a2b24a15?utm_source=codex&utm_medium=ai-assistant&utm_source_platform=mcp) · [Wix on Mobbin](https://mobbin.com/screens/e3edaaf5-1832-4828-97cf-201b86b65c2c?utm_source=codex&utm_medium=ai-assistant&utm_source_platform=mcp)
 
 ## Verification
 
