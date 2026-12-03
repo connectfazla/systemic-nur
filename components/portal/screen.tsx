@@ -8,7 +8,6 @@ import {
   Clapperboard,
   LogOut,
   MessageSquare,
-  Settings2,
   UserRound,
   Languages,
   type LucideIcon,
@@ -33,7 +32,7 @@ import type {
   Translate,
 } from "../../lib/portal-types";
 import { authClient, portalRequest } from "../../lib/browser-portal";
-import { parseRecordingLinks, youtubeWatchUrl } from "../../lib/recordings";
+import { parseRecordingLinks, parseTitledReplays, youtubeWatchUrl } from "../../lib/recordings";
 import {
   readPreview,
   updatePreview,
@@ -63,8 +62,9 @@ export default function PortalScreen({
     />
   );
 }
-function isPortalView(value: string | null): value is PortalView {
-  return value !== null && Object.hasOwn(sections, value);
+type MemberView = Exclude<PortalView, "admin">;
+function isMemberView(value: string | null): value is MemberView {
+  return value !== null && value !== "admin" && Object.hasOwn(sections, value);
 }
 
 function Workspace({
@@ -75,7 +75,8 @@ function Workspace({
 }: Required<ScreenProps> & { t: Translate }) {
   const params = useSearchParams(),
     requested = params.get("view"),
-    screen = demo && isPortalView(requested) ? requested : view;
+    screen =
+      demo && view !== "admin" && isMemberView(requested) ? requested : view;
   const [state, setState] = useState<PortalState | null>(null),
     [error, setError] = useState(""),
     [now, setNow] = useState(Date.now);
@@ -103,7 +104,10 @@ function Workspace({
           setNow(Date.now());
         }
       } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : String(e));
+        if (alive) {
+          if (screen === "admin") setState(null);
+          setError(e instanceof Error ? e.message : String(e));
+        }
       }
     };
     sync();
@@ -157,14 +161,25 @@ function Workspace({
               ),
             );
           const existing = s.sessions.find((x) => x.id === d.id);
+          const links = videos?.map(youtubeWatchUrl);
           const details = {
             topic: d.topic,
             start: d.start,
             meeting: d.meeting,
-            ...(videos
+            ...(links
               ? {
-                  recordingCount: videos.length,
-                  recordingLinks: videos.map(youtubeWatchUrl),
+                  recordingCount: links.length,
+                  recordingLinks: links,
+                  recordingTitles: links.map((url) => {
+                    const index = existing?.recordingLinks?.indexOf(url) ?? -1;
+                    return existing?.recordingTitles?.[index] ?? "";
+                  }),
+                  recordingRevision:
+                    (existing?.recordingRevision ?? 0) +
+                    Number(
+                      JSON.stringify(links) !==
+                        JSON.stringify(existing?.recordingLinks ?? []),
+                    ),
                 }
               : {}),
           };
@@ -175,6 +190,20 @@ function Workspace({
               id: crypto.randomUUID(),
               recording: "",
             });
+        } else if (d.action === "recordings") {
+          const session = s.sessions.find((x) => x.id === d.session);
+          if (!session || (session.recordingRevision ?? 0) !== d.revision)
+            throw new Error(
+              t(
+                "রেকর্ডিং বদলেছে। সংরক্ষিত তালিকাটি আবার লোড করুন।",
+                "The recordings changed. Reload the saved recordings before editing again.",
+              ),
+            );
+          const { ids, titles } = parseTitledReplays(d.replays);
+          session.recordingCount = ids.length;
+          session.recordingLinks = ids.map(youtubeWatchUrl);
+          session.recordingTitles = ids.map((id) => titles[id]);
+          session.recordingRevision = d.revision + 1;
         } else if (d.action === "emailPreference") {
           s.accounts[s.profile].contentUpdates = d.enabled;
         } else if (d.action === "select") {
@@ -214,8 +243,33 @@ function Workspace({
     recordingIndex?: number,
   ) {
     try {
+      const displayed = state?.sessions.find((s) => s.id === id);
+      const recordingRevision =
+        recordingIndex === undefined
+          ? undefined
+          : (displayed?.recordingRevision ?? 0);
       if (demo) {
-        const session = state?.sessions.find((s) => s.id === id);
+        const preview = readPreview();
+        const session = preview.sessions.find((s) => s.id === id);
+        if (
+          kind === "recording" &&
+          (preview.accounts[preview.profile].expires <= Date.now() ||
+            !session ||
+            session.start > Date.now())
+        )
+          throw new Error(
+            t("রেকর্ডিংটি এখন দেখা যাবে না।", "This recording is unavailable."),
+          );
+        if (
+          recordingRevision !== undefined &&
+          recordingRevision !== (session?.recordingRevision ?? 0)
+        )
+          throw new Error(
+            t(
+              "রেকর্ডিং বদলেছে। পেজ রিফ্রেশ করে আবার বেছে নিন।",
+              "The recordings changed. Refresh the page and choose your replay again.",
+            ),
+          );
         const url = safeUrl(
           recordingIndex === undefined
             ? session?.recording
@@ -229,6 +283,7 @@ function Workspace({
         kind,
         id,
         recordingIndex,
+        recordingRevision,
       });
       location.assign(data.url);
     } catch (e) {
@@ -249,15 +304,13 @@ function Workspace({
     if (error) throw error;
     await run({ action: "publish", kind, path, session });
   }
-  const tabs: [PortalView, LucideIcon, string][] = [
+  const tabs: [MemberView, LucideIcon, string][] = [
     ["home", CalendarDays, t("মেম্বার হোম", "Member home")],
     ["question", MessageSquare, t("আমার প্রশ্ন", "My question")],
     ["recordings", Clapperboard, t("রেকর্ডিং", "Recordings")],
     ["library", BookOpen, t("আমার লাইব্রেরি", "My library")],
     ["account", UserRound, t("সদস্যপদ ও অর্ডার", "Membership & orders")],
   ];
-  if (demo || state?.admin)
-    tabs.push(["admin", Settings2, t("অ্যাডমিন ডেস্ক", "Admin desk")]);
   const props = { locale, t, now };
   return (
     <PortalContext.Provider value={{ demo, run, openAsset, upload, reload }}>

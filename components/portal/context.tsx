@@ -37,7 +37,13 @@ export function PortalNavLink({ href, locale, ...rest }: LocaleLinkProps) {
   return (
     <Link
       locale={locale}
-      href={demo && match ? "/members/preview?view=" + match[0] : href}
+      href={
+        demo && match
+          ? match[0] === "admin"
+            ? "/members/admin/preview"
+            : "/members/preview?view=" + match[0]
+          : href
+      }
       {...rest}
     />
   );

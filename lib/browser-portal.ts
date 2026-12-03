@@ -1,3 +1,4 @@
+import type { MemberAccessRequest, MemberDetail } from "./member-management";
 import type { EmailTemplate, PortalEmailState } from "./portal-email";
 import type { EmailSettings, SaveEmailProvider } from "./portal-email-settings";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -25,6 +26,7 @@ export function authClient() {
 }
 type Payload =
   | CheckoutRequest
+  | MemberAccessRequest
   | SaveEmailProvider
   | EmailTemplate
   | { action: "retry"; id: string }
@@ -33,6 +35,20 @@ type Payload =
   | UploadRequest
   | PublishEdition;
 
+export class PortalRequestError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+export function portalRequest(
+  path: `/api/portal/members/${string}`,
+): Promise<MemberDetail>;
+export function portalRequest(
+  path: `/api/portal/members/${string}`,
+  body: MemberAccessRequest,
+  method: "PATCH",
+): Promise<MemberDetail>;
 export function portalRequest(
   path: "/api/portal" | "/api/portal?view=admin",
 ): Promise<PortalState>;
@@ -98,7 +114,7 @@ export async function portalRequest(
 ): Promise<unknown> {
   const client = authClient(),
     session = client && (await client.auth.getSession()).data.session;
-  if (!session) throw new Error("Sign in to continue.");
+  if (!session) throw new PortalRequestError(401, "Sign in to continue.");
   const r = await fetch(path, {
     method,
     cache: "no-store",
@@ -108,8 +124,8 @@ export async function portalRequest(
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  const data: unknown = await r.json();
   if (!r.ok) {
+    const data: unknown = await r.json().catch(() => null);
     const message =
       data &&
       typeof data === "object" &&
@@ -117,7 +133,7 @@ export async function portalRequest(
       typeof data.error === "string"
         ? data.error
         : "Please try again.";
-    throw new Error(message);
+    throw new PortalRequestError(r.status, message);
   }
-  return data;
+  return r.json();
 }

@@ -1,3 +1,4 @@
+import type { MemberAccessAction, MemberDetail } from "../member-management";
 import type { EmailProvider, ManysendConfig } from "../portal-email-settings";
 import type { EmailDelivery, EmailEvent, EmailTemplate } from "../portal-email";
 import type { Locale } from "../language";
@@ -31,6 +32,8 @@ type SessionRow = {
   meeting_url: string;
   recording_path: string;
   recording_video_ids: string[];
+  recording_titles: Record<string, string>;
+  recording_revision: number;
 };
 type QuestionRow = {
   session_id: string;
@@ -140,8 +143,24 @@ export type Database = {
         Returns: boolean;
       };
       sn_retry_portal_email: { Args: { p_id: string }; Returns: boolean };
+      sn_get_portal_member: {
+        Args: { p_member: string };
+        Returns: MemberDetail | null;
+      };
+      sn_change_member_access: {
+        Args: {
+          p_actor: string;
+          p_member: string;
+          p_action: MemberAccessAction;
+          p_reason: string;
+          p_expected_until: string | null;
+          p_expected_book: boolean;
+          p_request: string;
+        };
+        Returns: MemberDetail;
+      };
       sn_list_portal_members: {
-        Args: { p_query: string; p_page: number };
+        Args: { p_query: string; p_page: number; p_filter?: string };
         Returns: (DirectoryMember & { total: number })[];
       };
       sn_claim_legacy_access: { Args: { p_user: string }; Returns: undefined };

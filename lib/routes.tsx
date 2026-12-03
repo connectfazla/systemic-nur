@@ -43,6 +43,7 @@ const routes: Record<
   "members/reset-password": ["Reset password", PasswordRecovery],
   "members/account": ["Membership and orders", portal("account")],
   "members/admin": ["Admin desk", portal("admin")],
+  "members/admin/preview": ["Coach panel preview", portal("admin", true)],
   "members/preview": ["Demo portal", portal("home", true)],
   "members/checkout": [
     "Membership checkout",

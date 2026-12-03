@@ -1929,7 +1929,9 @@ footer .folio {
 .directory tbody th { font-weight: 550; }
 .directory small { display: block; }
 .directory-pages, .replay-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
-.portal-list article .replay-actions { flex: 0 1 auto; }
+.portal-list article .replay-actions { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.replay-actions .portal-link, .portal-summary p { overflow-wrap: anywhere; }
+.replay-actions .portal-link { max-width: 100%; text-align: start; }
 .edition-reader select { max-width: 100%; }
 .edition-cover, .library-edition-cover { display: block; object-fit: contain; }
 .edition-cover { width: min(100%, 300px); height: auto; max-height: 400px; object-position: left; margin-block-end: 1.5rem; }

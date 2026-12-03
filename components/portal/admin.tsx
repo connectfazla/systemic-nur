@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarDays,
   ChevronRight,
+  Clapperboard,
   Languages,
   LayoutDashboard,
   Mail,
@@ -21,6 +22,7 @@ import "./admin.css";
 import EmailAdmin from "./email-admin";
 import { Overview } from "./overview";
 import { Directory } from "./directory";
+import { RecordingEditor } from "./recording-editor";
 import { EditionEditor } from "./edition-editor";
 import { Button } from "@base-ui/react/button";
 import { Input } from "@base-ui/react/input";
@@ -235,18 +237,21 @@ export function Admin({
 }: MemberViewProps & { error: string }) {
   const { run, demo, upload, reload } = usePortal(),
     [chosen, choose] = useState("new"),
+    [replaySession, setReplaySession] = useState(""),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const ordered = [...state.sessions].sort((a, b) => b.start - a.start),
     s = ordered.find((x) => x.id === chosen);
+  const replay = ordered.find((x) => x.id === replaySession)
+    ?? ordered.find((x) => x.start <= now) ?? ordered[0];
   const [filter, setFilter] = useState("");
-  async function work(fn: () => Promise<void>) {
+  async function work(fn: () => Promise<void>, success = t("সংরক্ষিত হয়েছে।", "Saved.")) {
     if (busy) return;
     setBusy(true);
     setMessage("");
     try {
       await fn();
-      setMessage(t("সংরক্ষিত হয়েছে।", "Saved."));
+      setMessage(success);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {
@@ -270,8 +275,8 @@ export function Admin({
       icon: UsersRound,
       label: t("সদস্য", "Members"),
       description: t(
-        "সদস্যপদ ও Playbook কেনাকাটার তথ্য দেখুন।",
-        "Look up accounts, membership status, and Playbook access.",
+        "অ্যাকাউন্ট খুঁজুন, সদস্যপদের মেয়াদ ও Playbook অ্যাক্সেস পরিচালনা করুন।",
+        "Find an account, adjust membership or Playbook access, and review past changes.",
       ),
     },
     {
@@ -279,8 +284,17 @@ export function Admin({
       icon: CalendarDays,
       label: t("সেশন", "Sessions"),
       description: t(
-        "সেশনের সময়, Google Meet লিংক ও রেকর্ডিং পরিচালনা করুন।",
-        "Schedule meetings, share replays, and review questions.",
+        "সেশনের সময়, Google Meet লিংক ও প্রশ্ন পরিচালনা করুন।",
+        "Schedule meetings and review questions.",
+      ),
+    },
+    {
+      id: "recordings",
+      icon: Clapperboard,
+      label: t("রেকর্ডিং", "Recordings"),
+      description: t(
+        "প্রতি সেশনের YouTube রেকর্ডিং যোগ করুন, নাম দিন ও ক্রম সাজান।",
+        "Add, title, and order the YouTube replays for each session.",
       ),
     },
     {
@@ -316,7 +330,7 @@ export function Admin({
     destinations.find((item) => item.id === requested) ?? destinations[0];
   const path = (id: string) =>
     demo
-      ? "/members/preview?view=admin&section=" + id
+      ? "/members/admin/preview?section=" + id
       : "/members/admin?section=" + id;
   return (
     <div className="admin-console">
@@ -359,7 +373,7 @@ export function Admin({
       <div className="console-surface">
         <div className="console-bar">
           <div>
-            {t("অ্যাডমিন প্যানেল", "Admin panel")}
+            {demo ? t("অ্যাডমিন প্রিভিউ", "Admin preview") : t("অ্যাডমিন প্যানেল", "Admin panel")}
             <ChevronRight size={14} />
             <strong>{current.label}</strong>
           </div>
@@ -398,6 +412,36 @@ export function Admin({
           {current.id === "members" && (
             <Directory {...{ state, now, locale, t, demo }} />
           )}
+          {current.id === "recordings" && (
+            <section className="portal-paper">
+              {replay ? (
+                <>
+                  <label className="field">
+                    {t("সেশন বেছে নিন", "Choose session")}
+                    <select
+                      value={replay.id}
+                      disabled={busy}
+                      onChange={(e) => {
+                        setReplaySession(e.target.value);
+                        setMessage("");
+                      }}
+                    >
+                      {ordered.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {formatDate(x.start, locale, true)} · {title(x)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <RecordingEditor key={replay.id} session={replay} {...{ t, busy, work }} />
+                </>
+              ) : (
+                <Link href={path("sessions")} locale={locale} className="portal-link">
+                  {t("রেকর্ডিং যোগ করতে আগে সেশন তৈরি করুন", "Create a session to add recordings")}
+                </Link>
+              )}
+            </section>
+          )}
           {current.id === "sessions" && (
             <div className="console-columns">
               <section className="portal-paper">
@@ -429,7 +473,6 @@ export function Admin({
                         topic: String(f.get("topic") || ""),
                         start,
                         meeting: String(f.get("meeting") || ""),
-                        recordings: String(f.get("recordings") || ""),
                       });
                     });
                   }}
@@ -470,17 +513,6 @@ export function Admin({
                       />
                     </label>
                   </div>
-                  <label className="field">
-                    {t(
-                      "Unlisted YouTube রেকর্ডিং (প্রতি লাইনে একটি লিংক)",
-                      "Unlisted YouTube recordings (one link per line)",
-                    )}
-                    <textarea
-                      name="recordings"
-                      rows={3}
-                      defaultValue={s?.recordingLinks?.join("\n") ?? ""}
-                    />
-                  </label>
                   <Button type="submit" className="action" disabled={busy}>
                     {t("সেশন সংরক্ষণ করুন", "Save session")}
                   </Button>

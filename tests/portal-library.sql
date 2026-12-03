@@ -11,7 +11,9 @@ begin
   if has_table_privilege('anon', 'public.sn_portal_playbook_editions', 'SELECT')
      or has_table_privilege('authenticated', 'public.sn_portal_playbook_editions', 'SELECT')
      or has_function_privilege('authenticated', 'public.sn_list_portal_members(text,integer)', 'EXECUTE')
-     or has_function_privilege('anon', 'public.sn_list_portal_members(text,integer)', 'EXECUTE') then
+     or has_function_privilege('anon', 'public.sn_list_portal_members(text,integer)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.sn_list_portal_members(text,integer,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.sn_list_portal_members(text,integer,text)', 'EXECUTE') then
     raise exception 'Private editions and the directory must only be read through the authorized API';
   end if;
   insert into auth.users(id,email,email_confirmed_at) values (buyer,label || '@example.test',now());
@@ -19,6 +21,11 @@ begin
   select * into strict account from public.sn_list_portal_members(upper(label),1);
   if account.id <> buyer or account.member_until >= now() or not account.owns_playbook then
     raise exception 'The directory lost a buyer after expiry';
+  end if;
+  if exists(select from public.sn_list_portal_members(label,1,'active'))
+     or not exists(select from public.sn_list_portal_members(label,1,'expired') where id=buyer and total=1)
+     or not exists(select from public.sn_list_portal_members(label,1,'playbook') where id=buyer and total=1) then
+    raise exception 'Membership filters must preserve lifetime Playbook ownership';
   end if;
   insert into public.sn_portal_playbook_editions(version,markdown,released_on)
     values (label || '-old','# First','2020-01-01'),(label || '-new','# Second','2026-12-01');

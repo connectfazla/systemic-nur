@@ -15,7 +15,11 @@ import {
 import { reconcileOrder } from "../../../lib/server/sslcommerz";
 import type { PortalState } from "../../../lib/portal-types";
 import { LIVE_WINDOW } from "../../../lib/portal-preview";
-import { parseRecordingLinks, youtubeWatchUrl } from "../../../lib/recordings";
+import {
+  parseRecordingLinks,
+  parseTitledReplays,
+  youtubeWatchUrl,
+} from "../../../lib/recordings";
 function validPath(path: unknown, category: string): path is string {
   return (
     typeof path === "string" &&
@@ -102,8 +106,20 @@ export async function GET(req: Request) {
           meeting: staff || (active && s.id === nextId) ? s.meeting_url : "",
           recording: canWatch && !!s.recording_path,
           recordingCount: canWatch ? s.recording_video_ids.length : 0,
+          recordingRevision:
+            staff || canWatch ? s.recording_revision : undefined,
+          recordingTitles:
+            staff || canWatch
+              ? s.recording_video_ids.map((id) =>
+                  Object.hasOwn(s.recording_titles, id)
+                    ? s.recording_titles[id]
+                    : "",
+                )
+              : [],
           ...(staff
-            ? { recordingLinks: s.recording_video_ids.map(youtubeWatchUrl) }
+            ? {
+                recordingLinks: s.recording_video_ids.map(youtubeWatchUrl),
+              }
             : {}),
         };
       }),
@@ -185,7 +201,7 @@ export async function POST(req: Request) {
         const session = await read(
           client
             .from("sn_portal_sessions")
-            .select("recording_path,recording_video_ids")
+            .select("recording_path,recording_video_ids,recording_revision")
             .eq("id", d.id)
             .lte("starts_at", new Date().toISOString())
             .maybeSingle(),
@@ -197,6 +213,15 @@ export async function POST(req: Request) {
             d.recordingIndex < 0
           )
             throw new ApiError(400, "Invalid recording.");
+          if (
+            session &&
+            d.recordingRevision !== undefined &&
+            d.recordingRevision !== session.recording_revision
+          )
+            throw new ApiError(
+              409,
+              "The recordings changed. Refresh the page and choose your replay again.",
+            );
           const video = session?.recording_video_ids[d.recordingIndex];
           if (!video) throw new ApiError(404, "This recording is unavailable.");
           return respond({ url: youtubeWatchUrl(video) });
@@ -254,6 +279,40 @@ export async function POST(req: Request) {
           error.code === "23505"
             ? "This purchase reference was already imported."
             : "Unable to import purchase.",
+        );
+    } else if (d.action === "recordings") {
+      if (
+        !isUuid(d.session) ||
+        typeof d.revision !== "number" ||
+        !Number.isSafeInteger(d.revision) ||
+        d.revision < 0
+      )
+        throw new ApiError(400, "Choose a session and its current recordings.");
+      let replays;
+      try {
+        replays = parseTitledReplays(d.replays);
+      } catch (err) {
+        throw new ApiError(
+          400,
+          err instanceof Error ? err.message : "Invalid recordings.",
+        );
+      }
+      const saved = await read(
+        client
+          .from("sn_portal_sessions")
+          .update({
+            recording_video_ids: replays.ids,
+            recording_titles: replays.titles,
+          })
+          .eq("id", d.session)
+          .eq("recording_revision", d.revision)
+          .select("id")
+          .maybeSingle(),
+      );
+      if (!saved)
+        throw new ApiError(
+          409,
+          "The recordings changed. Reload the saved recordings before editing again.",
         );
     } else if (d.action === "session") {
       if (

@@ -224,7 +224,8 @@ export function HomeView({ locale, t, state, now }: MemberViewProps) {
             {latestReplay ? (
               <>
                 <p>
-                  {latestReplay.topic ||
+                  {latestReplay.recordingTitles?.[0] ||
+                    latestReplay.topic ||
                     t("Nur-এর সঙ্গে প্রশ্নোত্তর", "Live Q&A with Nur")}{" "}
                   · {formatDate(latestReplay.start, locale)}
                 </p>
@@ -454,12 +455,13 @@ export function Recordings({ locale, t, state, now }: MemberViewProps) {
                     key={index}
                     onClick={() => openAsset("recording", s.id, index)}
                   >
-                    {s.recordingCount === 1
-                      ? t("YouTube-এ দেখুন", "Watch on YouTube")
-                      : t(
-                          `ভিডিও ${index + 1} দেখুন`,
-                          `Watch video ${index + 1}`,
-                        )}
+                    {s.recordingTitles?.[index] ||
+                      (s.recordingCount === 1
+                        ? t("YouTube-এ দেখুন", "Watch on YouTube")
+                        : t(
+                            `ভিডিও ${index + 1} দেখুন`,
+                            `Watch video ${index + 1}`,
+                          ))}
                     <ArrowRight size={16} />
                   </Button>
                 ))}

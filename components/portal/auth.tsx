@@ -32,10 +32,11 @@ export function AuthForm({
   returnPath?: string;
 }) {
   const t: Translate = (bn, en) => (locale === "en" ? en : bn);
+  const coach = returnPath === "/members/admin";
   const emailId = useId();
   const passwordId = useId();
   const [mode, setMode] = useState<"signup" | "signin">(
-      returnPath === "/members/admin" ? "signin" : "signup",
+      coach ? "signin" : "signup",
     ),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
@@ -125,40 +126,53 @@ export function AuthForm({
   return (
     <div className="wrap form-layout form-page member-auth">
       <div>
-        <h1>{t("আপনার মেম্বার পোর্টাল", "Your member portal")}</h1>
+        <h1>
+          {coach
+            ? t("কোচ প্যানেল", "Coach panel")
+            : t("আপনার মেম্বার পোর্টাল", "Your member portal")}
+        </h1>
         <p className="lead">
-          {t(
-            "বিনামূল্যে অ্যাকাউন্ট খুলুন। কেনার পরে আপনার সেশন, রেকর্ডিং ও Playbook এই অ্যাকাউন্টেই পাবেন।",
-            "Create a free account. Your sessions, recordings and purchased Playbook all live here.",
-          )}
+          {coach
+            ? t(
+                "আপনার অ্যাডমিন অ্যাকাউন্ট দিয়ে সাইন ইন করুন।",
+                "Sign in with your administrator account.",
+              )
+            : t(
+                "বিনামূল্যে অ্যাকাউন্ট খুলুন। কেনার পরে আপনার সেশন, রেকর্ডিং ও Playbook এই অ্যাকাউন্টেই পাবেন।",
+                "Create a free account. Your sessions, recordings and purchased Playbook all live here.",
+              )}
         </p>
-        <Link className="portal-link" locale={locale} href="/members/preview">
-          {t("নমুনা পোর্টাল ঘুরে দেখুন", "Explore a demo account")}
-          <ArrowRight size={16} />
-        </Link>
+        {!coach && (
+          <Link className="portal-link" locale={locale} href="/members/preview">
+            {t("নমুনা পোর্টাল ঘুরে দেখুন", "Explore a demo account")}
+            <ArrowRight size={16} />
+          </Link>
+        )}
       </div>
       <form className="form-sheet" method="post" onSubmit={submit}>
-        <div className="portal-tabs">
-          {(
-            [
-              ["signup", t("অ্যাকাউন্ট খুলুন", "Sign up")],
-              ["signin", t("সাইন ইন", "Sign in")],
-            ] as const
-          ).map(([v, name]) => (
-            <Button
-              type="button"
-              disabled={busy}
-              aria-pressed={v === mode}
-              key={v}
-              onClick={() => {
-                setMode(v);
-                setNotice("");
-              }}
-            >
-              {name}
-            </Button>
-          ))}
-        </div>
+        {!coach && (
+          <div className="portal-tabs">
+            {(
+              [
+                ["signup", t("অ্যাকাউন্ট খুলুন", "Sign up")],
+                ["signin", t("সাইন ইন", "Sign in")],
+              ] as const
+            ).map(([v, name]) => (
+              <Button
+                type="button"
+                disabled={busy}
+                aria-pressed={v === mode}
+                key={v}
+                onClick={() => {
+                  setMode(v);
+                  setNotice("");
+                }}
+              >
+                {name}
+              </Button>
+            ))}
+          </div>
+        )}
         <h2>
           {mode === "signup"
             ? t("ফ্রি অ্যাকাউন্ট খুলুন", "Create a free account")

@@ -399,3 +399,14 @@ body:has(.admin-console) > :is(.site-header, footer) {
 .order-filters { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
 .order-filters a { padding: 8px 12px; border-radius: 5px; color: var(--ink); font-size: .9rem; }
 .order-filters a[aria-current] { background: var(--navy); color: white; text-decoration: none; }
+.recording-editor fieldset {
+  min-width: 0;
+  margin-block: 1rem;
+  padding: 0 1rem 1rem;
+  border: 1px solid var(--console-rule);
+  border-radius: 6px;
+}
+.recording-editor legend { padding-inline: .35rem; font-weight: 600; }
+.recording-editor .actions { margin-top: .75rem; }
+.recording-editor .actions button { min-height: 44px; }
+.recording-editor .actions button:disabled { opacity: .5; }

@@ -1,3 +1,4 @@
+import type { ReplayInput } from "./recordings";
 import type { Locale } from "./language";
 
 export type Product = "playbook" | "membership";
@@ -24,6 +25,8 @@ export type PortalSession = {
   recording: boolean | string;
   recordingCount?: number;
   recordingLinks?: string[];
+  recordingTitles?: string[];
+  recordingRevision?: number;
 };
 export type EditionSummary = {
   id: string;
@@ -108,6 +111,7 @@ export type PortalAction =
       meeting: string;
       recordings?: string;
     }
+  | { action: "recordings"; session: string; revision: number; replays: ReplayInput[] }
   | { action: "select"; session: string; profile: string; selected: boolean }
   | {
       action: "legacy";
@@ -122,6 +126,7 @@ export type AssetRequest = {
   kind: AssetKind;
   id?: string;
   recordingIndex?: number;
+  recordingRevision?: number;
 };
 export type UploadRequest = { action: "upload"; kind: AssetKind; ext: string };
 export type BillingDetails = {

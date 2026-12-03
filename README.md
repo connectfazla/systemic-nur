@@ -35,7 +35,11 @@ The member home puts the next session and the member’s access dates together. 
 
 ## Admin dashboard and Playbook editions
 
-The standalone coach panel at `/members/admin` opens with active memberships, memberships expiring within seven days, lifetime Playbook owners and paid sales over the last 30 days. The overview links to the next session’s questions and Meet settings, orders under review, Playbook publishing and email activity. Add the Google Meet URL and one unlisted YouTube replay URL per line to a session. Active members see the next meeting on their dashboard and can open published replays after a session starts.
+The standalone coach panel at `/members/admin` opens with active memberships, memberships expiring within seven days, lifetime Playbook owners and paid sales over the last 30 days. The overview links to the next session’s questions and Meet settings, orders under review, Playbook publishing and email activity. Use **Sessions** for Google Meet and scheduling. In **Recordings**, choose a session to add titled YouTube replays, edit their links, arrange their playback order, or remove a video. Active members can open the published recordings after the session starts.
+
+In **Members**, search by email or filter by membership status and Playbook access. Open a member’s account to grant or extend membership by 30 days, end membership immediately, or change Playbook access. Each change records the coach, time, reason and resulting access. Membership extensions start at the later of today or the current expiry. Manual access changes preserve order history.
+
+The member navigation contains only member tools. The live coach panel requires a verified administrator account. Use `/members/preview` for sample member profiles and `/members/admin/preview` for the coach demo. Both previews use local sample data.
 
 Upload a UTF-8 Markdown file under **Playbook**. Each edition can have an optional JPEG, PNG or WebP cover up to 1 MiB. Editors can replace or remove it later. The release date determines the latest edition. Publish a new edition to retain the archive, or select an existing edition to revise its label, date or file. One verified Playbook purchase unlocks every edition, including after membership expiry.
 
@@ -80,7 +84,7 @@ Allow both `/members/reset-password` and `/en/members/reset-password` on your pu
 
 ### Local verification
 
-The demo at `/members/preview` runs without credentials. For the payment database regression check, run `psql "$LOCAL_DATABASE_URL" -X -f tests/portal-payments.sql` against a local Supabase database with the migrations applied. Run `tests/portal-library.sql` the same way for the edition archive, directory permissions, and session replay checks. Run `tests/portal-email.sql` for template, queue, eligibility, preference and retry checks. All three scripts roll back their test records.
+The demo at `/members/preview` runs without credentials. For the payment database regression check, run `psql "$LOCAL_DATABASE_URL" -X -f tests/portal-payments.sql` against a local Supabase database with the migrations applied. Run `tests/portal-library.sql` the same way for the edition archive, directory permissions, and session replay checks. Run `tests/portal-email.sql` for template, queue, eligibility, preference and retry checks. Run `tests/portal-member-management.sql` for audited access changes and `tests/portal-replays.sql` for recording revisions and legacy session updates. The SQL tests roll back their fixtures.
 
 Integration checks used local Supabase Auth, PostgREST and PostgreSQL with simulated gateway and storage-signing responses. They covered account creation, simultaneous checkouts, incorrect amounts, risk review, callback replay, order reconciliation, membership renewal, the question cutoff, and Playbook access after membership expiry. The local Auth instance automatically confirmed test email addresses. Merchant processing, email delivery and private file delivery need connected-service verification.
 
