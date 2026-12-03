@@ -31,11 +31,13 @@ The header, footer and Playbook cover use the live site’s Systemic Nur wordmar
 
 The Mobbin review informed the use of an identifiable instructor portrait and a product demonstration alongside curriculum details. [Skillshare](https://mobbin.com/sites/sections/62f33746-d341-495d-baeb-f5f57bb4a439) · [Sana](https://mobbin.com/sites/sections/ddf89bd0-229e-4f64-8405-84186e405591)
 
+The member home puts the next session and the member’s access dates together. An expired Playbook buyer sees their library first. The coach overview puts payment review and session preparation beside the membership figures. These choices drew on lesson scheduling and subscription management screens. [Preply on Mobbin](https://mobbin.com/screens/900344ad-22ba-48b3-ac81-5513a2b24a15?utm_source=codex&utm_medium=ai-assistant&utm_source_platform=mcp) · [Wix on Mobbin](https://mobbin.com/screens/e3edaaf5-1832-4828-97cf-201b86b65c2c?utm_source=codex&utm_medium=ai-assistant&utm_source_platform=mcp)
+
 ## Admin dashboard and Playbook editions
 
-The standalone coach panel at `/members/admin` includes a searchable member directory, session scheduling, Playbook editions and orders. Add the Google Meet URL and one unlisted YouTube replay URL per line to a session. Active members see the next meeting on their dashboard and can open published replays after a session starts.
+The standalone coach panel at `/members/admin` opens with active memberships, memberships expiring within seven days, lifetime Playbook owners and paid sales over the last 30 days. The overview links to the next session’s questions and Meet settings, orders under review, Playbook publishing and email activity. Add the Google Meet URL and one unlisted YouTube replay URL per line to a session. Active members see the next meeting on their dashboard and can open published replays after a session starts.
 
-Upload a UTF-8 Markdown file under **Playbook**. The release date determines the latest edition. Publish a new edition to retain the archive, or select an existing edition to revise its label, date or file. One verified Playbook purchase unlocks every edition, including after membership expiry.
+Upload a UTF-8 Markdown file under **Playbook**. Each edition can have an optional JPEG, PNG or WebP cover up to 1 MiB. Editors can replace or remove it later. The release date determines the latest edition. Publish a new edition to retain the archive, or select an existing edition to revise its label, date or file. One verified Playbook purchase unlocks every edition, including after membership expiry.
 
 ## Membership portal
 
@@ -54,9 +56,31 @@ Set `SITE_URL` to the public HTTPS origin. Set `SSLCOMMERZ_STORE_ID` and `SSLCOM
 
 Checkout sends the success, failure, cancellation and IPN callback URLs to the gateway. The server verifies the order ID, amount, currency and validation reference before granting access. Flagged payments stay under review. Buyers and admins can use **Check payment status** to recover an order when the gateway notification was delayed.
 
+### Configure portal email providers
+
+Apply `202612030007_email_providers.sql` after migration 006. Set the server-only `PORTAL_EMAIL_ENCRYPTION_KEY` to a base64-encoded 32-byte secret (generate one with `openssl rand -base64 32`). Keep the same key across server and worker instances and retain a secure backup. If you rotate this secret, re-enter both provider keys in the coach panel.
+
+Open **Admin → Email → Providers**. Resend is selected initially. Enter a sending API key and an address on your verified Resend domain. Saving settings makes no provider request. To rotate a provider credential, enter a replacement in its API key field. A blank field keeps the stored credential.
+
+For Manysend, enter the sending endpoint, sender address, credential header and optional prefix from your account’s API configuration. For example, the header `Authorization` and prefix `Bearer` produce `Authorization: Bearer <key>`. Leave the prefix empty for a raw API key. Map the request body to the provider’s schema using the complete JSON string values `{{from}}`, `{{to}}`, `{{subject}}`, and `{{text}}`. Values may appear inside nested objects or arrays. Put credentials only in the API key field. Supply a public HTTPS hostname on port 443 with IPv4 DNS records and a path. Redirects, query strings and URL credentials are unsupported. Changing the destination or authentication method requires entering a key for the new configuration.
+
+A Manysend HTTP 2xx response counts as acceptance. To require a receipt, set the success JSON field to its dot-separated path, such as `data.id`. A field without an expected value must contain a nonempty string, number, or `true`. An expected value matches the field’s scalar value as text. Select **Use this provider for portal email** and save to switch. Delivery history shows provider acceptance. Check the provider’s log before retrying a message whose outcome is unknown.
+
+[Resend send-email reference](https://resend.com/docs/api-reference/emails/send-email)
+
+### Schedule email sequences
+
+The coach can edit and enable each template in **Admin → Email**. Verified accounts receive a welcome message. Settled orders generate receipts. Renewal reminders are scheduled three days before expiry, and expiry notices follow the current membership end date. Playbook releases go to lifetime owners. Session reminders are eligible within 24 hours of a session with a meeting link, and replay notices go to active members. Members can change their content and session email preference under **Account**.
+
+Set `SITE_URL` to the public HTTPS origin and `PORTAL_EMAIL_CRON_SECRET` to a random secret. Configure a scheduler to send an HTTPS `POST` to `/api/portal/email/dispatch` every minute with the header `Authorization: Bearer <PORTAL_EMAIL_CRON_SECRET>`. Each call processes up to ten due deliveries. The worker rechecks access and preferences before sending. Definite failures are retried after five and thirty minutes. If the provider might have already accepted a message, the coach can check its log before retrying from **Delivery history**.
+
+### Password recovery
+
+Allow both `/members/reset-password` and `/en/members/reset-password` on your public origin in the Supabase Auth redirect allowlist. Configure a production email sender for Supabase Auth and include `{{ .ConfirmationURL }}` in its recovery email template. A member or coach can request a recovery email from sign-in or change their password in **Account**. Open the recovery link in the browser where the request started so it can complete the PKCE exchange.
+
 ### Local verification
 
-The demo at `/members/preview` runs without credentials. For the payment database regression check, run `psql "$LOCAL_DATABASE_URL" -X -f tests/portal-payments.sql` against a local Supabase database with the migrations applied. Run `tests/portal-library.sql` the same way for the edition archive, directory permissions, and session replay checks. Both scripts roll back their test records.
+The demo at `/members/preview` runs without credentials. For the payment database regression check, run `psql "$LOCAL_DATABASE_URL" -X -f tests/portal-payments.sql` against a local Supabase database with the migrations applied. Run `tests/portal-library.sql` the same way for the edition archive, directory permissions, and session replay checks. Run `tests/portal-email.sql` for template, queue, eligibility, preference and retry checks. All three scripts roll back their test records.
 
 Integration checks used local Supabase Auth, PostgREST and PostgreSQL with simulated gateway and storage-signing responses. They covered account creation, simultaneous checkouts, incorrect amounts, risk review, callback replay, order reconciliation, membership renewal, the question cutoff, and Playbook access after membership expiry. The local Auth instance automatically confirmed test email addresses. Merchant processing, email delivery and private file delivery need connected-service verification.
 

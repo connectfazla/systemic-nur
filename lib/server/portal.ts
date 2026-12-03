@@ -61,7 +61,7 @@ export async function listEditions(
     const page = await read(
       client
         .from("sn_portal_playbook_editions")
-        .select("id,version,released_on")
+        .select("id,version,released_on,has_cover")
         .order("released_on", { ascending: false })
         .order("published_at", { ascending: false })
         .order("id", { ascending: false })

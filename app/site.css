@@ -310,9 +310,9 @@ footer a:hover,
 }
 .home-copy h1 {
   font-family: BengaliDisplay, var(--display-latin), Georgia, serif;
-  font-size: clamp(3.6rem, 5.1vw, 4.6rem);
+  font-size: clamp(2.88rem, 0.06rem + 4vw, 3.68rem);
   font-weight: 500;
-  line-height: 1.22;
+  line-height: 1.15;
   color: var(--ink);
 }
 .home-copy h1 em {
@@ -321,9 +321,9 @@ footer a:hover,
   font-weight: 600;
   color: var(--accent-ink);
 }
-html[lang="bn"] .home-copy h1 { line-height: 1.36; }
+html[lang="bn"] .home-copy h1 { line-height: 1.22; }
 @media (max-width: 600px) {
-  html[lang="bn"] .home-copy h1 { font-size: clamp(2rem, 10vw, 2.9rem); }
+  html[lang="bn"] .home-copy h1 { font-size: clamp(1.6rem, 0.05rem + 7.8vw, 2.32rem); }
 }
 .home-copy > p {
   max-width: 530px;
@@ -1141,7 +1141,7 @@ details summary {
     gap: 24px;
   }
   .home-copy h1 {
-    font-size: clamp(3.2rem, 6.2vw, 4.8rem);
+    font-size: clamp(2.56rem, 0.05rem + 4.85vw, 3.84rem);
   }
   .portrait figcaption {
     align-items: start;
@@ -1181,8 +1181,8 @@ details summary {
     gap: 25px;
   }
   .home-copy h1 {
-    font-size: clamp(2.9rem, 9vw, 4.3rem);
-    line-height: 1.22;
+    font-size: clamp(2.32rem, 0.05rem + 7vw, 3.44rem);
+    line-height: 1.15;
   }
   .home-copy > p {
     margin-top: 15px;
@@ -1422,9 +1422,9 @@ footer .brand-accent,
 }
 html[lang="en"] .home-copy h1 {
   font-family: var(--display);
-  font-size: clamp(2rem, 1.25rem + 3vw, 4rem);
+  font-size: clamp(1.6rem, 1rem + 2.4vw, 3.2rem);
   font-weight: 550;
-  line-height: 1.12;
+  line-height: 1.08;
 }
 @media (max-width: 380px) {
   .header-row.wrap {
@@ -1572,7 +1572,8 @@ footer .folio {
   min-width: 0;
 }
 .portal-main h1 {
-  font-size: clamp(2.65rem, 4.4vw, 4.3rem);
+  font-size: clamp(2.12rem, 0.12rem + 3.4vw, 3.44rem);
+  line-height: 1.17;
   margin-bottom: 22px;
 }
 .portal-main h2 {
@@ -1596,9 +1597,19 @@ footer .folio {
   border-radius: 6px;
   gap: 12px;
 }
-.portal-session .folio {
-  height: clamp(120px, 15vw, 210px);
+.session-access {
+  min-width: 0;
+  border-inline-start: 1px solid #55556e;
+  padding-inline-start: clamp(14px, 2vw, 25px);
 }
+.portal-main .session-access h3 { font: 550 .95rem/1.5 var(--body); color: var(--inverted); }
+.session-access strong { display: block; margin-block: 6px; font-size: 1.4rem; }
+.portal-session .portal-link { color: white; }
+.member-owned-book { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-block: 16px; padding: 24px; border: 1px solid var(--line); background: var(--sheet); }
+.member-owned-book > div { flex: 1 1 220px; }
+.portal-main .member-owned-book h2 { font-size: 1.55rem; }
+.portal-summary { align-items: start; }
+
 .portal-session h2 {
   margin-block: 20px 10px;
 }
@@ -1860,11 +1871,9 @@ footer .folio {
     gap: 0;
   }
   .portal-session {
-    grid-template-columns: minmax(0, 1fr) 74px;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .portal-session .folio {
-    height: 87px;
-  }
+  .session-access { border-inline-start: 0; border-top: 1px solid #55556e; padding: 16px 0 0; margin-top: 8px; }
   .library-product {
     grid-template-columns: 78px minmax(0, 1fr);
     gap: 15px;
@@ -1922,6 +1931,11 @@ footer .folio {
 .directory-pages, .replay-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
 .portal-list article .replay-actions { flex: 0 1 auto; }
 .edition-reader select { max-width: 100%; }
+.edition-cover, .library-edition-cover { display: block; object-fit: contain; }
+.edition-cover { width: min(100%, 300px); height: auto; max-height: 400px; object-position: left; margin-block-end: 1.5rem; }
+.library-edition-cover { width: 100%; height: auto; aspect-ratio: 3/4; }
+.library-product h2, .mini-cover b { overflow-wrap: anywhere; }
+.edition-remove-cover { display: flex; align-items: center; gap: .5rem; margin-block: .75rem; }
 .playbook-text { max-width: 68ch; margin-block-start: 1.5rem; line-height: 1.7; overflow-wrap: anywhere; }
 .playbook-text :is(h2,h3,h4) { margin-block: 1.35em .45em; }
 .playbook-text :is(img, pre) { max-width: 100%; }
@@ -1938,3 +1952,9 @@ body:has(.member-workspace) > :is(.site-header, footer) { display: none; }
 .member-bar a { text-decoration: none; }
 .member-bar span:not(.brand, .brand-accent) { border-left: 1px solid var(--line); padding-left: 14px; font-size: .875rem; color: var(--secondary); }
 .member-bar a:last-child { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+
+.page-top:has(.session-card) .intro-grid h1 { font-size: clamp(2.16rem, .12rem + 3.6vw, 3.52rem); line-height: 1.17; }
+.member-auth h1 { font-size: clamp(2.48rem, .12rem + 4.75vw, 4.56rem); line-height: 1.17; }
+@media (max-width: 600px) {
+  .member-auth h1 { font-size: clamp(2.08rem, .1rem + 7vw, 3.2rem); }
+}

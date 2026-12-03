@@ -1,0 +1,67 @@
+.email-workspace {
+  display: grid;
+  gap: 14px;
+}
+.email-tools,
+.email-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.email-tools {
+  justify-content: space-between;
+}
+.email-views button {
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--console-rule);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font: inherit;
+}
+.email-views button[aria-pressed="true"] {
+  color: white;
+  background: var(--navy);
+  border-color: var(--navy);
+}
+.email-workspace .portal-paper {
+  max-width: 850px;
+}
+.email-feedback:empty {
+  display: none;
+}
+.email-note,
+.email-deliveries time,
+.email-deliveries span {
+  color: var(--secondary);
+  font-size: 0.875rem;
+}
+.email-note {
+  margin-block: 6px 12px;
+  overflow-wrap: anywhere;
+}
+.email-deliveries {
+  padding: 0;
+  list-style: none;
+}
+.email-deliveries li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(8em, 1fr);
+  gap: 5px 18px;
+  padding-block: 15px;
+  border-top: 1px solid var(--console-rule);
+  overflow-wrap: anywhere;
+}
+.email-deliveries span {
+  display: block;
+}
+.email-deliveries :is(p, time) {
+  grid-column: 1 / -1;
+}
+.email-deliveries button {
+  justify-self: start;
+}
+#many-payload {
+  font-family: monospace;
+}

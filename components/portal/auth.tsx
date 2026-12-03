@@ -39,9 +39,14 @@ export function AuthForm({
     ),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("signin") === "1")
+      setMode("signin");
+  }, []);
   const configured = !!authClient();
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const f = new FormData(e.currentTarget),
       email = String(f.get("email")).trim(),
       password = String(f.get("password"));
@@ -70,13 +75,55 @@ export function AuthForm({
           ),
         );
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : String(err));
+      const code = err && typeof err === "object" && "code" in err && err.code;
+      switch (code) {
+        case "invalid_credentials":
+          setNotice(
+            t(
+              "ইমেইল ও পাসওয়ার্ড মিলিয়ে আবার চেষ্টা করুন।",
+              "Check your email and password and try again.",
+            ),
+          );
+          break;
+        case "email_not_confirmed":
+          setNotice(
+            t(
+              "আগে ইমেইলের লিংক দিয়ে অ্যাকাউন্ট যাচাই করুন।",
+              "Confirm your account using the link in your email.",
+            ),
+          );
+          break;
+        case "weak_password":
+          setNotice(
+            t(
+              "আরও শক্তিশালী পাসওয়ার্ড ব্যবহার করুন।",
+              "Please choose a stronger password.",
+            ),
+          );
+          break;
+        case "over_request_rate_limit":
+        case "over_email_send_rate_limit":
+          setNotice(
+            t(
+              "কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+              "Please wait a little before trying again.",
+            ),
+          );
+          break;
+        default:
+          setNotice(
+            t(
+              "অনুরোধটি সম্পন্ন হয়নি। তথ্য মিলিয়ে আবার চেষ্টা করুন।",
+              "The request could not be completed. Check your details and try again.",
+            ),
+          );
+      }
     } finally {
       setBusy(false);
     }
   }
   return (
-    <div className="wrap form-layout form-page">
+    <div className="wrap form-layout form-page member-auth">
       <div>
         <h1>{t("আপনার মেম্বার পোর্টাল", "Your member portal")}</h1>
         <p className="lead">
@@ -100,6 +147,7 @@ export function AuthForm({
           ).map(([v, name]) => (
             <Button
               type="button"
+              disabled={busy}
               aria-pressed={v === mode}
               key={v}
               onClick={() => {
@@ -117,11 +165,12 @@ export function AuthForm({
             : t("আবার স্বাগতম", "Welcome back")}
         </h2>
         <label className="field" htmlFor={emailId}>
-          Email
+          {t("ইমেইল", "Email")}
           <Input
             id={emailId}
             type="email"
             name="email"
+            spellCheck={false}
             autoComplete="username"
             required
           />
@@ -145,6 +194,13 @@ export function AuthForm({
             : t("সাইন ইন করুন", "Sign in")}
           <ArrowRight size={17} />
         </Button>
+        <Link
+          locale={locale}
+          className="portal-link"
+          href="/members/reset-password"
+        >
+          {t("পাসওয়ার্ড ভুলে গেছেন?", "Forgot your password?")}
+        </Link>
         {!configured && (
           <p className="note">
             {t(

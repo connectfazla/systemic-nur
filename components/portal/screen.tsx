@@ -17,6 +17,7 @@ import Link from "../locale-link";
 import { Brand } from "../brand";
 import { AuthForm, useSession } from "./auth";
 import { HomeView, QuestionView, Recordings, Library, Account } from "./member";
+import { EmailPreference } from "./email-preference";
 import { Admin, OrderList } from "./admin";
 import {
   PortalContext,
@@ -174,6 +175,8 @@ function Workspace({
               id: crypto.randomUUID(),
               recording: "",
             });
+        } else if (d.action === "emailPreference") {
+          s.accounts[s.profile].contentUpdates = d.enabled;
         } else if (d.action === "select") {
           const q = s.questions.find(
             (q) => q.profile === d.profile && q.session === d.session,
@@ -390,6 +393,12 @@ function Workspace({
               ) : (
                 <>
                   <Account {...props} state={state} />
+                  <EmailPreference
+                    t={t}
+                    enabled={
+                      state.accounts[state.profile].contentUpdates ?? true
+                    }
+                  />
                   <OrderList {...props} orders={state.orders || []} />
                 </>
               )}

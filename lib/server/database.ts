@@ -1,5 +1,8 @@
+import type { EmailProvider, ManysendConfig } from "../portal-email-settings";
+import type { EmailDelivery, EmailEvent, EmailTemplate } from "../portal-email";
 import type { Locale } from "../language";
 import type {
+  AdminOverview,
   DirectoryMember,
   MaterialKind,
   OrderSummary,
@@ -46,6 +49,28 @@ type LegacyRow = {
 export type Database = {
   public: {
     Tables: {
+      sn_portal_email_preferences: Table<
+        { user_id: string; content_updates: boolean },
+        "user_id"
+      >;
+      sn_portal_email_providers: Table<
+        {
+          singleton: boolean;
+          revision: string;
+          active: EmailProvider;
+          resend_from: string;
+          resend_secret: string | null;
+          manysend_from: string;
+          manysend_secret: string | null;
+          manysend_config: ManysendConfig | null;
+        },
+        "singleton"
+      >;
+      sn_portal_email_templates: Table<
+        EmailTemplate,
+        "event" | "subject" | "body"
+      >;
+      sn_portal_email_deliveries: Table<EmailDelivery, "event" | "recipient">;
       sn_portal_admins: Table<{ user_id: string }, "user_id">;
       sn_portal_access: Table<
         {
@@ -85,6 +110,36 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      sn_admin_overview: {
+        Args: Record<never, never>;
+        Returns: AdminOverview[];
+      };
+      sn_prepare_portal_email: {
+        Args: Record<never, never>;
+        Returns: undefined;
+      };
+      sn_claim_portal_email: {
+        Args: { p_limit: number };
+        Returns: {
+          id: string;
+          claim_token: string;
+          recipient: string;
+          subject: string;
+          body: string;
+          event: EmailEvent;
+          context: Record<string, string>;
+        }[];
+      };
+      sn_finish_portal_email: {
+        Args: {
+          p_id: string;
+          p_token: string;
+          p_error: string | null;
+          p_uncertain: boolean;
+        };
+        Returns: boolean;
+      };
+      sn_retry_portal_email: { Args: { p_id: string }; Returns: boolean };
       sn_list_portal_members: {
         Args: { p_query: string; p_page: number };
         Returns: (DirectoryMember & { total: number })[];

@@ -5,6 +5,9 @@ import {
   CalendarDays,
   ChevronRight,
   Languages,
+  LayoutDashboard,
+  Mail,
+  Settings2,
   LogOut,
   ReceiptText,
   UsersRound,
@@ -13,8 +16,10 @@ import { useSearchParams } from "next/navigation";
 import Link from "../locale-link";
 import { Brand } from "../brand";
 import { PortalNavLink, sections } from "./context";
-import { authClient } from "../../lib/browser-portal";
+import { authClient, portalRequest } from "../../lib/browser-portal";
 import "./admin.css";
+import EmailAdmin from "./email-admin";
+import { Overview } from "./overview";
 import { Directory } from "./directory";
 import { EditionEditor } from "./edition-editor";
 import { Button } from "@base-ui/react/button";
@@ -27,7 +32,7 @@ import type {
   Translate,
 } from "../../lib/portal-types";
 import type { PortalControls } from "./context";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePortal } from "./context";
 import { formatDate } from "../../lib/portal-preview";
 export function OrderList({
@@ -35,9 +40,13 @@ export function OrderList({
   locale,
   t,
   staff = false,
+  title,
+  onRefresh,
 }: Pick<MemberViewProps, "locale" | "t"> & {
   orders: OrderSummary[];
   staff?: boolean;
+  title?: string;
+  onRefresh?: () => void;
 }) {
   const { run, demo } = usePortal();
   const [checking, setChecking] = useState<string | null>(null);
@@ -47,6 +56,7 @@ export function OrderList({
     setNotice("");
     try {
       await run({ action: "refreshOrder", id });
+      onRefresh?.();
       setNotice(
         t(
           "অর্ডারের সর্বশেষ অবস্থা দেখানো হচ্ছে।",
@@ -62,9 +72,10 @@ export function OrderList({
   return (
     <section className="portal-paper">
       <h2>
-        {staff
-          ? t("সাম্প্রতিক অর্ডার", "Recent orders")
-          : t("আমার অর্ডার", "My orders")}
+        {title ??
+          (staff
+            ? t("সাম্প্রতিক অর্ডার", "Recent orders")
+            : t("আমার অর্ডার", "My orders"))}
       </h2>
       {!orders.length ? (
         <p>{t("এখনও কোনো অর্ডার নেই।", "No orders yet.")}</p>
@@ -115,6 +126,106 @@ export function OrderList({
     </section>
   );
 }
+function StaffOrders({
+  locale,
+  t,
+  demo,
+  path,
+}: Pick<MemberViewProps, "locale" | "t"> & {
+  demo: boolean;
+  path: (id: string) => string;
+}) {
+  const filter =
+    useSearchParams().get("filter") === "review" ? "review" : "all";
+  const [page, setPage] = useState(1);
+  const [refresh, setRefresh] = useState(0);
+  const [result, setResult] = useState<{
+    orders: OrderSummary[];
+    hasMore: boolean;
+  }>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (demo) return;
+    let current = true;
+    setResult(undefined);
+    setError("");
+    portalRequest(`/api/portal/orders?page=${page}&filter=${filter}`)
+      .then((data) => {
+        if (current) setResult(data);
+      })
+      .catch((e) => {
+        if (current) setError(e.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [filter, page, demo, refresh]);
+  return (
+    <div className="staff-orders">
+      <nav
+        className="order-filters"
+        aria-label={t("অর্ডার ফিল্টার", "Order filters")}
+      >
+        {(["all", "review"] as const).map((value) => (
+          <Link
+            key={value}
+            locale={locale}
+            href={path("orders") + (value === "review" ? "&filter=review" : "")}
+            aria-current={filter === value ? "page" : undefined}
+            onClick={() => setPage(1)}
+          >
+            {value === "all"
+              ? t("সব অর্ডার", "All orders")
+              : t("যাচাই প্রয়োজন", "Under review")}
+          </Link>
+        ))}
+      </nav>
+      {error ? (
+        <p role="alert">
+          {error}{" "}
+          <button
+            className="portal-link"
+            onClick={() => setRefresh((n) => n + 1)}
+          >
+            {t("আবার চেষ্টা করুন", "Retry")}
+          </button>
+        </p>
+      ) : result || demo ? (
+        <OrderList
+          orders={result?.orders ?? []}
+          {...{ locale, t }}
+          staff
+          onRefresh={() => setRefresh((n) => n + 1)}
+          title={
+            filter === "review"
+              ? t("যাচাইয়ের অপেক্ষায় থাকা অর্ডার", "Orders under review")
+              : undefined
+          }
+        />
+      ) : (
+        <p role="status">{t("অর্ডার লোড হচ্ছে…", "Loading orders…")}</p>
+      )}
+      {(page > 1 || result?.hasMore) && (
+        <div className="actions">
+          <button
+            className="portal-link"
+            disabled={page === 1}
+            onClick={() => setPage(page - 1)}
+          >
+            {t("আগের পাতা", "Previous page")}
+          </button>
+          <button
+            className="portal-link"
+            disabled={!result?.hasMore}
+            onClick={() => setPage(page + 1)}
+          >
+            {t("পরের পাতা", "Next page")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 export function Admin({
   locale,
   t,
@@ -145,6 +256,15 @@ export function Admin({
   const title = (x: PortalSession) =>
     x.topic || t("প্রশ্নোত্তর সেশন", "Q&A session");
   const destinations = [
+    {
+      id: "overview",
+      icon: LayoutDashboard,
+      label: t("একনজরে", "Overview"),
+      description: t(
+        "সদস্যপদ, বিক্রি ও পরবর্তী সেশনের প্রস্তুতি দেখুন।",
+        "Track membership, sales, and preparations for your next session.",
+      ),
+    },
     {
       id: "members",
       icon: UsersRound,
@@ -181,6 +301,15 @@ export function Admin({
         "Review payments and link earlier purchases to an account.",
       ),
     },
+    {
+      id: "email",
+      icon: Mail,
+      label: t("ইমেইল", "Email"),
+      description: t(
+        "ইমেইলের লেখা, পাঠানোর সেবা ও ডেলিভারি পরিচালনা করুন।",
+        "Manage message templates, sending providers, and delivery history.",
+      ),
+    },
   ];
   const requested = useSearchParams().get("section");
   const current =
@@ -213,6 +342,9 @@ export function Admin({
           <PortalNavLink locale={locale} href={sections.home}>
             <ArrowUpRight size={17} />
             {t("মেম্বার পোর্টাল", "Member portal")}
+          </PortalNavLink>
+          <PortalNavLink locale={locale} href={sections.account}>
+            <Settings2 size={17} /> {t("অ্যাকাউন্ট", "Account")}
           </PortalNavLink>
           {!demo && (
             <Button
@@ -253,6 +385,16 @@ export function Admin({
           <p className="console-notice" role="status">
             {message}
           </p>
+          {current.id === "overview" && (
+            <Overview
+              {...{ locale, t, state, now, demo, path }}
+              selectSession={(id) => {
+                choose(id);
+                setFilter(id === "new" ? "" : id);
+              }}
+            />
+          )}
+          {current.id === "email" && <EmailAdmin />}
           {current.id === "members" && (
             <Directory {...{ state, now, locale, t, demo }} />
           )}
@@ -474,7 +616,7 @@ export function Admin({
                   </form>
                 </section>
               )}
-              <OrderList orders={state.orders || []} {...{ locale, t }} staff />
+              <StaffOrders {...{ locale, t, demo, path }} />
             </div>
           )}
         </div>

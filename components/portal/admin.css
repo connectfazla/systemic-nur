@@ -365,3 +365,37 @@ body:has(.admin-console) > :is(.site-header, footer) {
     display: none;
   }
 }
+
+.coach-overview { container-type: inline-size; }
+.coach-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.coach-metrics > div {
+  background: white;
+  border: 1px solid var(--console-rule);
+  border-radius: 8px;
+  padding: 18px;
+}
+.coach-metrics dt { font-weight: 600; font-size: .9rem; }
+.coach-metrics dd { margin-top: 8px; font: 600 clamp(1.7rem, 1.25rem + 1.4vw, 2.75rem)/1.25 var(--body); overflow-wrap: anywhere; }
+.coach-metrics small, .overview-activity small { display: block; font: 400 .85rem/1.5 var(--body); color: var(--secondary); margin-top: 5px; }
+.console-content .overview-session h2 { margin-top: 12px; font-size: 1.55rem; }
+.overview-details { margin: 18px 0 12px; }
+.overview-details > div, .overview-activity a { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--console-rule); padding-block: 12px; }
+.overview-activity a { text-decoration: none; min-height: 44px; }
+.overview-activity a:hover strong { text-decoration: underline; }
+.overview-activity h2 { margin-bottom: 12px; }
+.overview-activity a svg { flex: none; }
+.overview-details dd { font-weight: 600; }
+@container (max-width: 46rem) { .coach-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .console-rail nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .console-account { flex-wrap: wrap; justify-content: end; }
+  .console-rail { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+}
+.order-filters { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
+.order-filters a { padding: 8px 12px; border-radius: 5px; color: var(--ink); font-size: .9rem; }
+.order-filters a[aria-current] { background: var(--navy); color: white; text-decoration: none; }

@@ -41,28 +41,40 @@ export async function GET(req: Request) {
       .from("sn_portal_questions")
       .select("session_id,user_id,question,updated_at,selected");
     await read(client.rpc("sn_claim_legacy_access", { p_user: user.id }));
-    const [access, sessions, queue, purchases, materials, editions] =
-      await Promise.all([
-        read(
-          client
-            .from("sn_portal_access")
-            .select("member_until,owns_playbook")
-            .eq("user_id", user.id)
-            .maybeSingle(),
-        ),
-        read(
-          client
-            .from("sn_portal_sessions")
-            .select("*")
-            .order("starts_at", { ascending: false }),
-        ),
-        read(staff ? questions : questions.eq("user_id", user.id)),
-        read(
-          staff ? orders.limit(250) : orders.eq("user_id", user.id).limit(50),
-        ),
-        read(client.from("sn_portal_materials").select("kind")),
-        staff ? listEditions(client) : undefined,
-      ]);
+    const [
+      access,
+      sessions,
+      queue,
+      purchases,
+      materials,
+      editions,
+      preference,
+    ] = await Promise.all([
+      read(
+        client
+          .from("sn_portal_access")
+          .select("member_until,owns_playbook")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+      ),
+      read(
+        client
+          .from("sn_portal_sessions")
+          .select("*")
+          .order("starts_at", { ascending: false }),
+      ),
+      read(staff ? questions : questions.eq("user_id", user.id)),
+      staff ? [] : read(orders.eq("user_id", user.id).limit(50)),
+      read(client.from("sn_portal_materials").select("kind")),
+      staff ? listEditions(client) : undefined,
+      read(
+        client
+          .from("sn_portal_email_preferences")
+          .select("content_updates")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+      ),
+    ]);
     const expires = Date.parse(access?.member_until ?? "") || 0,
       now = Date.now(),
       active = expires > now;
@@ -73,7 +85,13 @@ export async function GET(req: Request) {
       profile: user.id,
       email: user.email,
       admin,
-      accounts: { [user.id]: { expires, ownsBook: !!access?.owns_playbook } },
+      accounts: {
+        [user.id]: {
+          expires,
+          ownsBook: !!access?.owns_playbook,
+          contentUpdates: preference?.content_updates ?? true,
+        },
+      },
       sessions: sessions.map((s) => {
         const start = Date.parse(s.starts_at);
         const canWatch = (staff || active) && start <= now;
@@ -110,6 +128,16 @@ export async function POST(req: Request) {
     const client = db(),
       user = await identity(req, client),
       d = await readBody(req);
+    if (d.action === "emailPreference") {
+      if (typeof d.enabled !== "boolean")
+        throw new ApiError(400, "Choose an email preference.");
+      await read(
+        client
+          .from("sn_portal_email_preferences")
+          .upsert({ user_id: user.id, content_updates: d.enabled }),
+      );
+      return respond({ ok: true });
+    }
     if (d.action === "refreshOrder") {
       const query = client
         .from("sn_portal_orders")

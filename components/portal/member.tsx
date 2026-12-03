@@ -1,8 +1,13 @@
 "use client";
 import { Button } from "@base-ui/react/button";
-import type { MemberViewProps, PortalSession } from "../../lib/portal-types";
+import type {
+  LibraryCover,
+  MemberViewProps,
+  PortalSession,
+} from "../../lib/portal-types";
+import { portalRequest } from "../../lib/browser-portal";
 import type { Locale } from "../../lib/language";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -12,7 +17,7 @@ import {
   Video,
 } from "lucide-react";
 import { PortalNavLink as Link, usePortal } from "./context";
-import Folio from "../folio";
+import { AccountPassword } from "./password";
 import {
   CUTOFF,
   DAY,
@@ -51,9 +56,36 @@ export function HomeView({ locale, t, state, now }: MemberViewProps) {
   const live = session && now >= session.start,
     open = session && now < session.start - CUTOFF;
   const meeting = active ? safeUrl(session?.meeting) : "";
+  const { openAsset } = usePortal();
+  const latestReplay =
+    active &&
+    state.sessions
+      .filter(
+        (item) => item.start <= now && (item.recording || item.recordingCount),
+      )
+      .sort((left, right) => right.start - left.start)[0];
+  const expiresBeforeSession = active && session && a.expires <= session.start;
+  const leadWithBook = !active && a.ownsBook;
   return (
     <>
       <h1>{t("মেম্বার হোম", "Member home")}</h1>
+      {leadWithBook && (
+        <section className="member-owned-book">
+          <BookOpen aria-hidden="true" />
+          <div>
+            <h2>{t("আমার Playbook", "My Playbook")}</h2>
+            <p>
+              {t(
+                "সদস্যপদের মেয়াদ শেষ হলেও সব সংস্করণ আপনার লাইব্রেরিতে আছে।",
+                "Your membership has ended. Every Playbook edition is still in your library.",
+              )}
+            </p>
+          </div>
+          <PortalLink primary locale={locale} to="/members/library/playbook">
+            {t("পড়া শুরু করুন", "Read Playbook")}
+          </PortalLink>
+        </section>
+      )}
       <section className="portal-session">
         <div>
           <p className="session-meta">
@@ -81,6 +113,10 @@ export function HomeView({ locale, t, state, now }: MemberViewProps) {
             {!active ? (
               <PortalLink primary locale={locale} to="/members/account">
                 {t("মেয়াদ ও রিনিউয়াল", "Review membership")}
+              </PortalLink>
+            ) : expiresBeforeSession ? (
+              <PortalLink primary locale={locale} to="/members/checkout">
+                {t("সদস্যপদ রিনিউ করুন", "Renew membership")}
               </PortalLink>
             ) : meeting ? (
               <a
@@ -117,7 +153,35 @@ export function HomeView({ locale, t, state, now }: MemberViewProps) {
             </small>
           )}
         </div>
-        <Folio />
+        <div className="session-access">
+          <h3>{t("আমার সদস্যপদ", "My membership")}</h3>
+          <strong>
+            {active
+              ? t("সক্রিয়", "Active")
+              : a.expires
+                ? t("মেয়াদ শেষ", "Expired")
+                : t("ফ্রি অ্যাকাউন্ট", "Free account")}
+          </strong>
+          {a.expires > 0 && (
+            <p>
+              {active
+                ? t("মেয়াদ শেষ হবে", "Access ends")
+                : t("মেয়াদ শেষ হয়েছে", "Ended")}{" "}
+              · {formatDate(a.expires, locale)}
+            </p>
+          )}
+          {expiresBeforeSession && (
+            <p>
+              {t(
+                "এই সেশনে যোগ দিতে আগে রিনিউ করুন।",
+                "Renew before this session to attend.",
+              )}
+            </p>
+          )}
+          <PortalLink locale={locale} to="/members/account">
+            {t("সদস্যপদের তথ্য", "Membership details")}
+          </PortalLink>
+        </div>
       </section>
       <div className="portal-summary">
         <section>
@@ -139,6 +203,13 @@ export function HomeView({ locale, t, state, now }: MemberViewProps) {
                       "Submissions are currently closed.",
                     ))}
           </p>
+          {session && active && open && (
+            <PortalLink locale={locale} to="/members/question">
+              {question
+                ? t("প্রশ্ন সম্পাদনা করুন", "Edit question")
+                : t("প্রশ্ন লিখুন", "Write a question")}
+            </PortalLink>
+          )}
           {session && (
             <small>
               {t("জমার শেষ সময়", "Deadline")} ·{" "}
@@ -147,28 +218,63 @@ export function HomeView({ locale, t, state, now }: MemberViewProps) {
             </small>
           )}
         </section>
-        <section>
-          <h2>{t("আমার Playbook", "My Playbook")}</h2>
-          <p>
-            {a.ownsBook
-              ? t(
-                  "আপনি পুরোনো ও নতুন সব সংস্করণ পড়তে পারবেন।",
-                  "Every edition is yours to read, including future updates.",
-                )
-              : t(
-                  "কেনা Playbook এখানে পাবেন।",
-                  "Your purchased Playbook appears in your library.",
+        {active && (
+          <section>
+            <h2>{t("সর্বশেষ রেকর্ডিং", "Latest replay")}</h2>
+            {latestReplay ? (
+              <>
+                <p>
+                  {latestReplay.topic ||
+                    t("Nur-এর সঙ্গে প্রশ্নোত্তর", "Live Q&A with Nur")}{" "}
+                  · {formatDate(latestReplay.start, locale)}
+                </p>
+                <Button
+                  className="portal-link"
+                  onClick={() =>
+                    openAsset(
+                      "recording",
+                      latestReplay.id,
+                      latestReplay.recordingCount ? 0 : undefined,
+                    )
+                  }
+                >
+                  {t("রেকর্ডিং দেখুন", "Watch replay")} <ArrowRight size={16} />
+                </Button>
+              </>
+            ) : (
+              <p>
+                {t(
+                  "প্রকাশিত হলে সর্বশেষ রেকর্ডিং এখানে পাবেন।",
+                  "Your latest replay will appear here when published.",
                 )}
-          </p>
-          <PortalLink
-            locale={locale}
-            to={a.ownsBook ? "/members/library/playbook" : "/members/library"}
-          >
-            {a.ownsBook
-              ? t("Playbook পড়ুন", "Read Playbook")
-              : t("লাইব্রেরি খুলুন", "Open library")}
-          </PortalLink>
-        </section>
+              </p>
+            )}
+          </section>
+        )}
+        {!leadWithBook && (
+          <section>
+            <h2>{t("আমার Playbook", "My Playbook")}</h2>
+            <p>
+              {a.ownsBook
+                ? t(
+                    "আপনি পুরোনো ও নতুন সব সংস্করণ পড়তে পারবেন।",
+                    "Every edition is yours to read, including future updates.",
+                  )
+                : t(
+                    "কেনা Playbook এখানে পাবেন।",
+                    "Your purchased Playbook appears in your library.",
+                  )}
+            </p>
+            <PortalLink
+              locale={locale}
+              to={a.ownsBook ? "/members/library/playbook" : "/members/library"}
+            >
+              {a.ownsBook
+                ? t("Playbook পড়ুন", "Read Playbook")
+                : t("লাইব্রেরি খুলুন", "Open library")}
+            </PortalLink>
+          </section>
+        )}
       </div>
     </>
   );
@@ -393,6 +499,22 @@ export function Library({
   const { openAsset, demo } = usePortal();
   const owned = state.accounts[state.profile].ownsBook,
     steps = locale === "en" ? workflowEn : workflowBn;
+  const [latest, setLatest] = useState<LibraryCover | null>(null);
+  useEffect(() => {
+    setLatest(null);
+    if (reader || !owned || demo) return;
+    let current = true;
+    portalRequest("/api/portal/playbook?view=cover")
+      .then(({ edition }) => {
+        if (current) setLatest(edition);
+      })
+      .catch(() => {
+        /* Keep the standard book artwork available. */
+      });
+    return () => {
+      current = false;
+    };
+  }, [reader, owned, demo, state.profile]);
   return (
     <>
       <h1>{reader ? "AI Playbook" : t("আমার লাইব্রেরি", "My library")}</h1>
@@ -413,22 +535,32 @@ export function Library({
       )}
       {(!reader || !owned) && (
         <section className="library-product">
-          <div className="mini-cover" aria-hidden="true">
-            <BookOpen />
-            <span>
-              AI
-              <br />
-              <i>Playbook</i>
-            </span>
-            <b>V4</b>
-          </div>
+          {owned && latest?.cover_image ? (
+            <img
+              className="library-edition-cover"
+              src={latest.cover_image}
+              alt=""
+              width={118}
+              height={158}
+            />
+          ) : (
+            <div className="mini-cover" aria-hidden="true">
+              <BookOpen />
+              <span>
+                AI
+                <br />
+                <i>Playbook</i>
+              </span>
+              <b>{(owned && latest?.version) || "V4"}</b>
+            </div>
+          )}
           <div>
             <small>
               {owned
                 ? t("কেনা হয়েছে", "Purchased")
                 : t("আলাদা পণ্য", "Separate purchase")}
             </small>
-            <h2>AI Playbook V4</h2>
+            <h2>AI Playbook {(owned && latest?.version) || "V4"}</h2>
             <p>
               {t(
                 "Offer থেকে follow-up পর্যন্ত campaign workbook ও guided video।",
@@ -493,6 +625,7 @@ export function Library({
   );
 }
 export function Account({ locale, t, state, now }: MemberViewProps) {
+  const { demo } = usePortal();
   const a = state.accounts[state.profile],
     active = a.expires > now;
   return (
@@ -545,6 +678,13 @@ export function Account({ locale, t, state, now }: MemberViewProps) {
           {t("লাইব্রেরি খুলুন", "Open library")}
         </PortalLink>
       </div>
+      {!demo && state.email && (
+        <AccountPassword
+          locale={locale}
+          email={state.email}
+          userId={state.profile}
+        />
+      )}
     </>
   );
 }

@@ -12,6 +12,7 @@ import Home from "../components/home";
 import { languageAlternates } from "./language";
 import { Suspense } from "react";
 import PortalScreen from "../components/portal/screen";
+import { PasswordRecovery } from "../components/portal/password";
 import { Checkout } from "../components/portal/auth";
 function portal(view: PortalView, demo = false) {
   return function PortalPage({ locale }: { locale: Locale }) {
@@ -39,6 +40,7 @@ const routes: Record<
   "members/recordings": ["Session recordings", portal("recordings")],
   "members/library": ["My library", portal("library")],
   "members/library/playbook": ["My Playbook", portal("reader")],
+  "members/reset-password": ["Reset password", PasswordRecovery],
   "members/account": ["Membership and orders", portal("account")],
   "members/admin": ["Admin desk", portal("admin")],
   "members/preview": ["Demo portal", portal("home", true)],

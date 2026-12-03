@@ -29,8 +29,13 @@ export type EditionSummary = {
   id: string;
   version: string;
   released_on: string;
+  has_cover: boolean;
 };
-export type PlaybookEdition = EditionSummary & { markdown: string };
+export type PlaybookEdition = EditionSummary & {
+  markdown: string;
+  cover_image: string | null;
+};
+export type LibraryCover = Pick<PlaybookEdition, "version" | "cover_image">;
 export type PlaybookLibrary = {
   editions: EditionSummary[];
   edition: PlaybookEdition | null;
@@ -38,6 +43,7 @@ export type PlaybookLibrary = {
 export type PublishEdition = {
   version: string;
   released_on?: string;
+  cover_image?: string | null;
 } & ({ id?: never; markdown: string } | { id: string; markdown?: string });
 export type DirectoryMember = {
   id: string;
@@ -48,15 +54,27 @@ export type DirectoryMember = {
   owns_playbook: boolean;
   is_admin: boolean;
 };
+export type AdminOverview = {
+  active_members: number;
+  expiring_members: number;
+  playbook_owners: number;
+  revenue_30d: number;
+  paid_orders_30d: number;
+  review_orders: number;
+};
 export type MemberDirectory = {
   members: DirectoryMember[];
   total: number;
   hasMore: boolean;
 };
 export const MAX_MARKDOWN_BYTES = 1024 * 1024;
+export const MAX_COVER_BYTES = 1024 * 1024;
 export type PortalState = {
   profile: string;
-  accounts: Record<string, { expires: number; ownsBook: boolean }>;
+  accounts: Record<
+    string,
+    { expires: number; ownsBook: boolean; contentUpdates?: boolean }
+  >;
   sessions: PortalSession[];
   questions: {
     profile: string;
@@ -80,6 +98,7 @@ export type MemberViewProps = {
 };
 export type PortalAction =
   | { action: "refreshOrder"; id: string }
+  | { action: "emailPreference"; enabled: boolean }
   | { action: "question"; session: string; text: string }
   | {
       action: "session";

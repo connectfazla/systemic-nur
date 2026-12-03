@@ -1,8 +1,13 @@
+import type { EmailTemplate, PortalEmailState } from "./portal-email";
+import type { EmailSettings, SaveEmailProvider } from "./portal-email-settings";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
+  AdminOverview,
+  OrderSummary,
   AssetRequest,
   CheckoutRequest,
   CheckoutResult,
+  LibraryCover,
   MemberDirectory,
   PortalAction,
   PortalState,
@@ -20,6 +25,9 @@ export function authClient() {
 }
 type Payload =
   | CheckoutRequest
+  | SaveEmailProvider
+  | EmailTemplate
+  | { action: "retry"; id: string }
   | PortalAction
   | AssetRequest
   | UploadRequest
@@ -45,6 +53,9 @@ export function portalRequest(
   body: CheckoutRequest,
 ): Promise<CheckoutResult>;
 export function portalRequest(
+  path: "/api/portal/playbook?view=cover",
+): Promise<{ edition: LibraryCover | null }>;
+export function portalRequest(
   path: "/api/portal/playbook" | `/api/portal/playbook?edition=${string}`,
 ): Promise<PlaybookLibrary>;
 export function portalRequest(
@@ -52,17 +63,44 @@ export function portalRequest(
   body: PublishEdition,
 ): Promise<{ ok: true }>;
 export function portalRequest(
+  path: `/api/portal/orders?${string}`,
+): Promise<{ orders: OrderSummary[]; hasMore: boolean }>;
+export function portalRequest(
+  path: "/api/portal/overview",
+): Promise<AdminOverview>;
+export function portalRequest(
   path: `/api/portal/members?${string}`,
 ): Promise<MemberDirectory>;
+export function portalRequest(
+  path: "/api/portal/email" | `/api/portal/email?${string}`,
+): Promise<PortalEmailState>;
+export function portalRequest(
+  path: "/api/portal/email",
+  body: EmailTemplate,
+  method: "PATCH",
+): Promise<{ ok: true }>;
+export function portalRequest(
+  path: "/api/portal/email",
+  body: { action: "retry"; id: string },
+): Promise<{ ok: true }>;
+export function portalRequest(
+  path: "/api/portal/email/providers",
+): Promise<EmailSettings>;
+export function portalRequest(
+  path: "/api/portal/email/providers",
+  body: SaveEmailProvider,
+  method: "PATCH",
+): Promise<EmailSettings>;
 export async function portalRequest(
   path: string,
   body?: Payload,
+  method = body ? "POST" : "GET",
 ): Promise<unknown> {
   const client = authClient(),
     session = client && (await client.auth.getSession()).data.session;
   if (!session) throw new Error("Sign in to continue.");
   const r = await fetch(path, {
-    method: body ? "POST" : "GET",
+    method,
     cache: "no-store",
     headers: {
       Authorization: "Bearer " + session.access_token,

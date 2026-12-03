@@ -1,4 +1,5 @@
 import {
+  MAX_COVER_BYTES,
   MAX_MARKDOWN_BYTES,
   type PlaybookLibrary,
 } from "../../../../lib/portal-types";
@@ -30,7 +31,21 @@ export async function GET(request: Request) {
     if (!access?.owns_playbook)
       throw new ApiError(403, "Playbook purchase required.");
 
-    const id = new URL(request.url).searchParams.get("edition");
+    const params = new URL(request.url).searchParams;
+    if (params.get("view") === "cover") {
+      const edition = await read(
+        client
+          .from("sn_portal_playbook_editions")
+          .select("version,cover_image")
+          .order("released_on", { ascending: false })
+          .order("published_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      );
+      return respond({ edition });
+    }
+    const id = params.get("edition");
     if (id !== null && !isUuid(id))
       throw new ApiError(400, "Invalid Playbook edition.");
     const editions = await listEditions(client);
@@ -39,7 +54,7 @@ export async function GET(request: Request) {
       ? await read(
           client
             .from("sn_portal_playbook_editions")
-            .select("id,version,released_on,markdown")
+            .select("id,version,released_on,has_cover,markdown,cover_image")
             .eq("id", selected)
             .maybeSingle(),
         )
@@ -49,6 +64,33 @@ export async function GET(request: Request) {
   } catch (error) {
     return failure(error);
   }
+}
+
+function coverChange(value: unknown): { cover_image?: string | null } {
+  if (value === undefined) return {};
+  if (value === null) return { cover_image: null };
+  const invalid = new ApiError(400, "Choose a JPEG, PNG or WebP cover image.");
+  if (typeof value !== "string") throw invalid;
+  const prefix = /^data:image\/(png|jpeg|webp);base64,/.exec(value);
+  if (!prefix) throw invalid;
+  const encoded = value.slice(prefix[0].length);
+  const tooLarge = new ApiError(
+    413,
+    "The cover image must be 1 MiB or smaller.",
+  );
+  if (encoded.length > Math.ceil(MAX_COVER_BYTES / 3) * 4) throw tooLarge;
+  const bytes = Buffer.from(encoded, "base64");
+  if (bytes.length > MAX_COVER_BYTES) throw tooLarge;
+  if (bytes.toString("base64") !== encoded) throw invalid;
+  const valid =
+    prefix[1] === "png"
+      ? bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a"
+      : prefix[1] === "jpeg"
+        ? bytes.subarray(0, 3).toString("hex") === "ffd8ff"
+        : bytes.toString("ascii", 0, 4) === "RIFF" &&
+          bytes.toString("ascii", 8, 12) === "WEBP";
+  if (!valid) throw invalid;
+  return { cover_image: value };
 }
 
 function isReleaseDate(value: unknown): value is string {
@@ -73,6 +115,7 @@ export async function POST(request: Request) {
     const {
       id,
       markdown,
+      cover_image,
       released_on,
       version: label,
     } = await readBody(request);
@@ -98,18 +141,25 @@ export async function POST(request: Request) {
 
     const editions = client.from("sn_portal_playbook_editions");
     const releaseDate = isReleaseDate(released_on) ? { released_on } : {};
+    const cover = coverChange(cover_image);
     const { data, error } = isUuid(id)
       ? await editions
           .update({
             version,
             ...releaseDate,
+            ...cover,
             ...(typeof markdown === "string" ? { markdown } : {}),
           })
           .eq("id", id)
           .select("id")
           .maybeSingle()
       : await editions
-          .insert({ version, markdown: markdown as string, ...releaseDate })
+          .insert({
+            version,
+            markdown: markdown as string,
+            ...releaseDate,
+            ...cover,
+          })
           .select("id")
           .single();
     if (error?.code === "23505")

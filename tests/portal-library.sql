@@ -6,6 +6,7 @@ declare
   buyer uuid := gen_random_uuid();
   session_id uuid := gen_random_uuid();
   account record;
+  cover text := 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
 begin
   if has_table_privilege('anon', 'public.sn_portal_playbook_editions', 'SELECT')
      or has_table_privilege('authenticated', 'public.sn_portal_playbook_editions', 'SELECT')
@@ -26,7 +27,24 @@ begin
     raise exception 'Duplicate version was accepted';
   exception when unique_violation then null;
   end;
+  if (select has_cover from public.sn_portal_playbook_editions where version=label || '-old') then
+    raise exception 'Existing editions should start without a cover';
+  end if;
+  update public.sn_portal_playbook_editions set cover_image=cover where version=label || '-old';
   update public.sn_portal_playbook_editions set markdown='# Revised' where version=label || '-old';
+  if not exists (
+    select from public.sn_portal_playbook_editions
+    where version=label || '-old' and has_cover and cover_image=cover
+  ) then
+    raise exception 'Revising Markdown lost the edition cover';
+  end if;
+  update public.sn_portal_playbook_editions set cover_image=null where version=label || '-old';
+  if not exists (
+    select from public.sn_portal_playbook_editions
+    where version=label || '-old' and not has_cover and markdown='# Revised'
+  ) then
+    raise exception 'Removing the cover changed the edition content';
+  end if;
   if (select count(*) from public.sn_portal_playbook_editions where version in (label || '-old',label || '-new')) <> 2 then
     raise exception 'Replacing an edition lost archive history';
   end if;

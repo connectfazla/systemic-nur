@@ -4,10 +4,38 @@ import { Button } from "@base-ui/react/button";
 import { Input } from "@base-ui/react/input";
 import { portalRequest } from "../../lib/browser-portal";
 import {
+  MAX_COVER_BYTES,
   MAX_MARKDOWN_BYTES,
   type EditionSummary,
   type Translate,
 } from "../../lib/portal-types";
+
+async function readCover(file: File, t: Translate) {
+  const invalid = new Error(
+    t(
+      "প্রচ্ছদ হিসেবে ১ MiB-এর মধ্যে একটি JPEG, PNG বা WebP ছবি দিন।",
+      "Choose a JPEG, PNG or WebP cover up to 1 MiB.",
+    ),
+  );
+  if (
+    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+    !file.size ||
+    file.size > MAX_COVER_BYTES
+  )
+    throw invalid;
+  const data = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(invalid);
+    reader.readAsDataURL(file);
+  });
+  const image = new Image();
+  image.src = data;
+  await image.decode().catch(() => {
+    throw invalid;
+  });
+  return data;
+}
 
 export function EditionEditor({
   editions,
@@ -23,6 +51,7 @@ export function EditionEditor({
   const [id, choose] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [removeCover, setRemoveCover] = useState(false);
   const current = editions.find((item) => item.id === id);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,6 +64,11 @@ export function EditionEditor({
     setBusy(true);
     setMessage("");
     try {
+      const coverFile = fields.get("cover");
+      let cover_image: string | null | undefined;
+      if (current?.has_cover && removeCover) cover_image = null;
+      else if (coverFile instanceof File && coverFile.name)
+        cover_image = await readCover(coverFile, t);
       let markdown: string | undefined;
       if (file instanceof File && file.name) {
         if (
@@ -57,6 +91,7 @@ export function EditionEditor({
           version,
           released_on,
           markdown,
+          cover_image,
         });
       else {
         if (!markdown)
@@ -67,10 +102,12 @@ export function EditionEditor({
           version,
           released_on,
           markdown,
+          cover_image,
         });
       }
       await reload();
       form.reset();
+      setRemoveCover(false);
       choose("");
       setMessage(t("সংস্করণটি সংরক্ষিত হয়েছে।", "Edition saved."));
     } catch (error) {
@@ -92,8 +129,10 @@ export function EditionEditor({
         {t("সম্পাদনা করুন", "Choose an edition")}
         <select
           value={id}
+          disabled={busy}
           onChange={(e) => {
             choose(e.target.value);
+            setRemoveCover(false);
             setMessage("");
           }}
         >
@@ -134,6 +173,34 @@ export function EditionEditor({
             required={!current}
           />
         </label>
+        <label className="field">
+          {current?.has_cover
+            ? t("প্রচ্ছদ বদলান (ঐচ্ছিক)", "Replace cover (optional)")
+            : t("প্রচ্ছদ যোগ করুন (ঐচ্ছিক)", "Add cover (optional)")}
+          <input
+            type="file"
+            name="cover"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={removeCover || busy}
+          />
+          <small>
+            {t(
+              "JPEG, PNG বা WebP · সর্বোচ্চ ১ MiB",
+              "JPEG, PNG or WebP · up to 1 MiB",
+            )}
+          </small>
+        </label>
+        {current?.has_cover && (
+          <label className="edition-remove-cover">
+            <input
+              type="checkbox"
+              checked={removeCover}
+              disabled={busy}
+              onChange={(event) => setRemoveCover(event.target.checked)}
+            />
+            {t("বর্তমান প্রচ্ছদ সরিয়ে দিন", "Remove current cover")}
+          </label>
+        )}
         <Button type="submit" className="action" disabled={demo || busy}>
           {current
             ? t("পরিবর্তন সংরক্ষণ করুন", "Save changes")

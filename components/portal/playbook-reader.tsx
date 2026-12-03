@@ -67,6 +67,18 @@ export default function PlaybookReader({
         <p role="status">{t("লোড হচ্ছে…", "Loading edition…")}</p>
       ) : library?.edition ? (
         <article className="playbook-text" aria-label={library.edition.version}>
+          {library.edition.cover_image && (
+            <img
+              className="edition-cover"
+              src={library.edition.cover_image}
+              width={300}
+              height={400}
+              alt={t(
+                `${library.edition.version} সংস্করণের প্রচ্ছদ`,
+                `Cover of ${library.edition.version}`,
+              )}
+            />
+          )}
           <Markdown
             skipHtml
             remarkPlugins={[remarkGfm]}
